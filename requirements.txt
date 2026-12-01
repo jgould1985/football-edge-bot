@@ -1,0 +1,6 @@
+nflreadpy
+google-genai
+pandas
+numpy
+requests
+pyarrow
