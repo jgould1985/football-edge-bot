@@ -2,7 +2,8 @@ name: Game-Day Football Projections & Betting Alerts
 
 on:
   schedule:
-    - cron: '0 16 * * 0,1,4,5,6'
+    # Runs daily at 10:00 AM CST (16:00 UTC)
+    - cron: '0 16 * * *'
   workflow_dispatch:
 
 jobs:
