@@ -14,36 +14,55 @@ from google import genai
 # ==========================================
 # CONFIGURATION & GITHUB SECRETS
 # ==========================================
-ODDS_KEY = os.environ["ODDS_API_KEY"].strip()
-CFBD_KEY = os.environ["CFBD_API_KEY"].strip()
-GEMINI_KEY = os.environ["GEMINI_API_KEY"].strip()
-NTFY_TOPIC = os.environ["NTFY_TOPIC"].strip()
+ODDS_KEY = "".join(os.environ["ODDS_API_KEY"].split())
+CFBD_KEY = "".join(os.environ["CFBD_API_KEY"].split())
+GEMINI_KEY = "".join(os.environ["GEMINI_API_KEY"].split())
+NTFY_TOPIC = "".join(os.environ["NTFY_TOPIC"].split())
 
 SEASON = 2026
-LOCAL_TZ = ZoneInfo("America/Chicago")  # US Central Time (Huntsville, AL)
-TODAY_STR = datetime.datetime.now(LOCAL_TZ).strftime("%Y-%m-%d")
+LOCAL_TZ = ZoneInfo("America/Chicago")
+NOW_LOCAL = datetime.datetime.now(LOCAL_TZ)
+TODAY_STR = NOW_LOCAL.strftime("%Y-%m-%d")
+IS_THURSDAY = (NOW_LOCAL.weekday() == 3)  # Monday=0 ... Thursday=3
+LOOKAHEAD_END_STR = (NOW_LOCAL + datetime.timedelta(days=4)).strftime("%Y-%m-%d")  # Thu -> Mon
 
-SPREAD_EDGE_MIN = 3.0
-TOTAL_EDGE_MIN = 3.5
-ML_EV_EDGE_MIN = 0.045
-MAX_RESEARCH_GAMES = 5
+# Edge Thresholds
+SPREAD_EDGE_MIN = 3.0      # Football spread edge (pts)
+TOTAL_EDGE_MIN = 3.5       # Football/NBA total edge (pts)
+NBA_SPREAD_MIN = 3.5       # NBA spread edge (pts)
+NHL_TOTAL_MIN = 0.6        # NHL total edge (goals)
+ML_EV_EDGE_MIN = 0.045     # +4.5% win-probability edge over de-vigged book line
+MAX_RESEARCH_GAMES = 6
 INCLUDE_FCS_GAMES = False
 MUST_INCLUDE_CFB = ["Miami", "Alabama", "Auburn"]
 
 # ==========================================
-# 1. NTFY PUSH NOTIFICATION HELPER
+# 1. NTFY PUSH HELPER (AUTO-SPLITS LONG MESSAGES)
 # ==========================================
 def send_ntfy(title, body, tags="football", priority="default"):
-    """Sends a Markdown-formatted push notification to your phone via ntfy.sh."""
     url = f"https://ntfy.sh/{NTFY_TOPIC}"
-    headers = {
-        "Title": title,
-        "Tags": tags,
-        "Priority": priority,
-        "Markdown": "yes"
-    }
-    res = requests.post(url, data=body.encode("utf-8"), headers=headers, timeout=15)
-    print(f"ntfy push '{title}': HTTP {res.status_code}")
+    # ntfy caps message bodies around 4096 bytes; chunk safely if Thursday slate is large
+    chunks = []
+    current = ""
+    for block in body.split("\n\n"):
+        if len(current) + len(block) + 2 > 3600:
+            chunks.append(current.strip())
+            current = block + "\n\n"
+        else:
+            current += block + "\n\n"
+    if current.strip():
+        chunks.append(current.strip())
+
+    for idx, chunk in enumerate(chunks, 1):
+        chunk_title = f"{title} ({idx}/{len(chunks)})" if len(chunks) > 1 else title
+        headers = {
+            "Title": chunk_title,
+            "Tags": tags,
+            "Priority": priority,
+            "Markdown": "yes"
+        }
+        res = requests.post(url, data=chunk.encode("utf-8"), headers=headers, timeout=15)
+        print(f"ntfy push '{chunk_title}': HTTP {res.status_code}")
 
 # ==========================================
 # 2. SCORE SNAPPER & PROBABILITY HELPERS
@@ -82,13 +101,14 @@ def american_to_implied_prob(odds):
         return None
     return abs(odds) / (abs(odds) + 100.0) if odds < 0 else 100.0 / (odds + 100.0)
 
-def spread_to_win_prob(model_spread, league):
-    std_dev = 13.5 if league == "NFL" else 16.5
+def margin_to_win_prob(model_spread, league):
+    std_map = {"NFL": 13.5, "CFB": 16.5, "NBA": 11.5, "NHL": 1.55}
+    std_dev = std_map.get(league, 13.5)
     z = -model_spread / (std_dev * math.sqrt(2))
     return 0.5 * (1.0 + math.erf(z))
 
 # ==========================================
-# 3. TEAM NAME NORMALIZER
+# 3. TEAM NAME NORMALIZER (CFB)
 # ==========================================
 CFB_ALIASES = {
     "ole miss": "mississippi", "mississippi state": "mississippi state",
@@ -134,9 +154,9 @@ def normalize_cfb_name(raw_name, known_schools):
     return name
 
 # ==========================================
-# 4. FETCH LIVE ODDS FILTERED TO TODAY (CST)
+# 4. FETCH LIVE ODDS (SUPPORTS DATE WINDOW)
 # ==========================================
-def get_todays_odds(sport_key):
+def get_odds_window(sport_key, league_label, start_date_str, end_date_str):
     url = f"https://api.the-odds-api.com/v4/sports/{sport_key}/odds"
     params = {
         "apiKey": ODDS_KEY,
@@ -151,10 +171,10 @@ def get_todays_odds(sport_key):
 
     games = []
     for g in res:
-        # Convert UTC commence_time to US Central Time and check if kickoff is TODAY
         utc_dt = datetime.datetime.fromisoformat(g['commence_time'].replace("Z", "+00:00"))
         local_dt = utc_dt.astimezone(LOCAL_TZ)
-        if local_dt.strftime("%Y-%m-%d") != TODAY_STR:
+        game_date = local_dt.strftime("%Y-%m-%d")
+        if not (start_date_str <= game_date <= end_date_str):
             continue
 
         home, away = g['home_team'], g['away_team']
@@ -174,13 +194,15 @@ def get_todays_odds(sport_key):
                     elif o['name'] == away:
                         away_ml = o['price']
 
-        if spread is not None and total is not None:
+        if total is not None and (spread is not None or home_ml is not None):
             games.append({
-                "League": "NFL" if "nfl" in sport_key else "CFB",
-                "Kickoff_Time": local_dt.strftime("%I:%M %p CST"),
+                "League": league_label,
+                "Game_Date": game_date,
+                "Is_Today": (game_date == TODAY_STR),
+                "Kickoff_Time": local_dt.strftime("%a %I:%M %p CST"),
                 "Away": away,
                 "Home": home,
-                "Vegas_Spread": spread,
+                "Vegas_Spread": spread if spread is not None else 0.0,
                 "Vegas_Total": total,
                 "Away_ML": away_ml,
                 "Home_ML": home_ml
@@ -188,35 +210,43 @@ def get_todays_odds(sport_key):
     return pd.DataFrame(games)
 
 # ==========================================
-# 5. ANALYZE GAME ANGLES (SCORES + +EV BETS)
+# 5. UNIFIED PROJECTION & +EV EVALUATOR
 # ==========================================
-def build_game_projection(row, model_spread, model_total, away_short, home_short):
-    raw_home = (model_total - model_spread) / 2
-    raw_away = (model_total + model_spread) / 2
-    away_score, home_score = snap_football_score(raw_away, raw_home, model_spread)
+def evaluate_game(row, model_spread, model_total, away_short, home_short, spread_min, total_min):
+    league = row['League']
+    proj_score = ""
+    if league in ("NFL", "CFB"):
+        raw_home = (model_total - model_spread) / 2
+        raw_away = (model_total + model_spread) / 2
+        away_s, home_s = snap_football_score(raw_away, raw_home, model_spread)
+        proj_score = f"{away_short} {away_s} - {home_short} {home_s}"
+    else:
+        raw_home = round((model_total - model_spread) / 2, 1)
+        raw_away = round((model_total + model_spread) / 2, 1)
+        proj_score = f"{away_short} {raw_away} - {home_short} {raw_home}"
 
-    # Spread Edge
-    spread_diff = round(row['Vegas_Spread'] - model_spread, 1)
+    # Spread / Puck Line Edge
+    spread_diff = round(row['Vegas_Spread'] - model_spread, 2)
     spread_edge_abs = abs(spread_diff)
-    if spread_diff >= SPREAD_EDGE_MIN:
-        spread_play = f"{home_short} ({row['Vegas_Spread']:+g}) [+{spread_edge_abs} pts]"
-    elif spread_diff <= -SPREAD_EDGE_MIN:
-        spread_play = f"{away_short} ({-row['Vegas_Spread']:+g}) [+{spread_edge_abs} pts]"
+    if spread_diff >= spread_min:
+        spread_play = f"{home_short} ({row['Vegas_Spread']:+g}) [+{spread_edge_abs:g}]"
+    elif spread_diff <= -spread_min:
+        spread_play = f"{away_short} ({-row['Vegas_Spread']:+g}) [+{spread_edge_abs:g}]"
     else:
         spread_play = "-"
 
-    # Total Edge
-    total_diff = round(model_total - row['Vegas_Total'], 1)
+    # Total (O/U) Edge
+    total_diff = round(model_total - row['Vegas_Total'], 2)
     total_edge_abs = abs(total_diff)
-    if total_diff >= TOTAL_EDGE_MIN:
-        total_play = f"OVER {row['Vegas_Total']} [+{total_edge_abs} pts]"
-    elif total_diff <= -TOTAL_EDGE_MIN:
-        total_play = f"UNDER {row['Vegas_Total']} [+{total_edge_abs} pts]"
+    if total_diff >= total_min:
+        total_play = f"OVER {row['Vegas_Total']} [+{total_edge_abs:g}]"
+    elif total_diff <= -total_min:
+        total_play = f"UNDER {row['Vegas_Total']} [+{total_edge_abs:g}]"
     else:
         total_play = "-"
 
     # Moneyline +EV
-    home_win_prob = spread_to_win_prob(model_spread, row['League'])
+    home_win_prob = margin_to_win_prob(model_spread, league)
     away_win_prob = 1.0 - home_win_prob
     ml_play = "-"
     ml_edge_pct = 0.0
@@ -234,7 +264,9 @@ def build_game_projection(row, model_spread, model_total, away_short, home_short
             ml_edge_pct = round(a_edge * 100, 1)
             ml_play = f"{away_short} ML ({row['Away_ML']:+d}) [+{ml_edge_pct}% EV]"
 
-    edge_score = round(max(0, spread_edge_abs - 1.5) + max(0, total_edge_abs - 2.0) + (ml_edge_pct * 0.4), 2)
+    norm_spread_score = (spread_edge_abs / spread_min) if spread_edge_abs >= spread_min else 0
+    norm_total_score = (total_edge_abs / total_min) if total_edge_abs >= total_min else 0
+    edge_score = round(norm_spread_score + norm_total_score + (ml_edge_pct * 0.15), 2)
 
     return {
         **row,
@@ -242,7 +274,7 @@ def build_game_projection(row, model_spread, model_total, away_short, home_short
         "Home_Short": home_short,
         "Model_Spread": model_spread,
         "Model_Total": model_total,
-        "Proj_Score": f"{away_short} {away_score} - {home_short} {home_score}",
+        "Proj_Score": proj_score,
         "Spread_Play": spread_play,
         "Total_Play": total_play,
         "ML_Play": ml_play,
@@ -250,10 +282,10 @@ def build_game_projection(row, model_spread, model_total, away_short, home_short
     }
 
 # ==========================================
-# 6. NFL & CFB DAILY SLATE RUNNERS
+# 6. SPORT MODELS (NFL, CFB, NBA, NHL)
 # ==========================================
-def run_todays_nfl():
-    odds_df = get_todays_odds("americanfootball_nfl")
+def run_nfl(start_date, end_date):
+    odds_df = get_odds_window("americanfootball_nfl", "NFL", start_date, end_date)
     if odds_df.empty:
         return pd.DataFrame()
 
@@ -267,28 +299,22 @@ def run_todays_nfl():
 
     teams_info = nfl.load_teams().to_pandas()
     name_to_abbr = dict(zip(teams_info['team_name'], teams_info['team_abbr']))
-    name_to_abbr["Washington Commanders"] = "WAS"
-    name_to_abbr["Los Angeles Rams"] = "LA"
-    name_to_abbr["Los Angeles Chargers"] = "LAC"
+    name_to_abbr.update({"Washington Commanders": "WAS", "Los Angeles Rams": "LA", "Los Angeles Chargers": "LAC"})
 
     results = []
     for _, row in odds_df.iterrows():
-        h_abbr = name_to_abbr.get(row['Home'])
-        a_abbr = name_to_abbr.get(row['Away'])
+        h_abbr, a_abbr = name_to_abbr.get(row['Home']), name_to_abbr.get(row['Away'])
         if not h_abbr or not a_abbr:
             continue
-
         h_net = off_epa.get(h_abbr, 0) - def_epa.get(h_abbr, 0)
         a_net = off_epa.get(a_abbr, 0) - def_epa.get(a_abbr, 0)
-
         model_spread = round(-((h_net - a_net) * 55 + 2.0), 1)
         model_total = round(44.5 + (off_epa.get(h_abbr, 0) + off_epa.get(a_abbr, 0) + def_epa.get(h_abbr, 0) + def_epa.get(a_abbr, 0)) * 28, 1)
-
-        results.append(build_game_projection(row, model_spread, model_total, row['Away'].split()[-1], row['Home'].split()[-1]))
+        results.append(evaluate_game(row, model_spread, model_total, row['Away'].split()[-1], row['Home'].split()[-1], SPREAD_EDGE_MIN, TOTAL_EDGE_MIN))
     return pd.DataFrame(results)
 
-def run_todays_cfb():
-    odds_df = get_todays_odds("americanfootball_ncaaf")
+def run_cfb(start_date, end_date):
+    odds_df = get_odds_window("americanfootball_ncaaf", "CFB", start_date, end_date)
     if odds_df.empty:
         return pd.DataFrame()
 
@@ -316,116 +342,169 @@ def run_todays_cfb():
     for _, row in odds_df.iterrows():
         h_norm = normalize_cfb_name(row['Home'], fbs_schools)
         a_norm = normalize_cfb_name(row['Away'], fbs_schools)
-
         if h_norm not in top25_schools and a_norm not in top25_schools:
             continue
         if not INCLUDE_FCS_GAMES and (h_norm not in fbs_norm_set or a_norm not in fbs_norm_set):
             continue
-
-        h_match = sp_map.get(h_norm)
-        a_match = sp_map.get(a_norm)
+        h_match, a_match = sp_map.get(h_norm), sp_map.get(a_norm)
         if not h_match or not a_match:
             continue
-
         model_spread = round(-((h_match['rating'] - a_match['rating']) * 0.85 + 2.5), 1)
         model_total = round((h_match['offense']['rating'] + a_match['defense']['rating'] + a_match['offense']['rating'] + h_match['defense']['rating']) / 2, 1)
+        results.append(evaluate_game(row, model_spread, model_total, a_match['team'], h_match['team'], SPREAD_EDGE_MIN, TOTAL_EDGE_MIN))
+    return pd.DataFrame(results)
 
-        results.append(build_game_projection(row, model_spread, model_total, a_match['team'], h_match['team']))
+def run_nba_today():
+    odds_df = get_odds_window("basketball_nba", "NBA", TODAY_STR, TODAY_STR)
+    if odds_df.empty:
+        return pd.DataFrame()
+
+    # Pull live NBA team scoring/allowed stats from public ESPN API (no key required)
+    espn_url = "https://site.api.espn.com/apis/v2/sports/basketball/nba/standings"
+    res = requests.get(espn_url, timeout=15).json()
+    team_stats = {}
+    for conf in res.get("children", []):
+        for entry in conf.get("standings", {}).get("entries", []):
+            name = entry["team"]["displayName"]
+            stats = {s["name"]: s["value"] for s in entry.get("stats", [])}
+            ppg = stats.get("avgPointsFor", 114.0)
+            papg = stats.get("avgPointsAgainst", 114.0)
+            team_stats[name] = (ppg, papg)
+
+    results = []
+    for _, row in odds_df.iterrows():
+        h_ppg, h_papg = team_stats.get(row['Home'], (114.0, 114.0))
+        a_ppg, a_papg = team_stats.get(row['Away'], (114.0, 114.0))
+        h_net = h_ppg - h_papg
+        a_net = a_ppg - a_papg
+        # Regress net rating (0.85x) + 2.3 pt Home Court Advantage
+        model_spread = round(-((h_net - a_net) * 0.85 + 2.3), 1)
+        model_total = round(((h_ppg + a_papg) / 2.0) + ((a_ppg + h_papg) / 2.0), 1)
+        results.append(evaluate_game(row, model_spread, model_total, row['Away'].split()[-1], row['Home'].split()[-1], NBA_SPREAD_MIN, TOTAL_EDGE_MIN))
+    return pd.DataFrame(results)
+
+def run_nhl_today():
+    odds_df = get_odds_window("icehockey_nhl", "NHL", TODAY_STR, TODAY_STR)
+    if odds_df.empty:
+        return pd.DataFrame()
+
+    # Pull live NHL team goals for/against per game from official NHL API (no key required)
+    nhl_res = requests.get("https://api-web.nhle.com/v1/standings/now", timeout=15).json()
+    team_stats = {}
+    for t in nhl_res.get("standings", []):
+        name = t.get("teamName", {}).get("default", "")
+        gp = max(1, t.get("gamesPlayed", 1))
+        gf_pg = t.get("goalFor", 3.0 * gp) / gp
+        ga_pg = t.get("goalAgainst", 3.0 * gp) / gp
+        team_stats[name] = (gf_pg, ga_pg)
+
+    results = []
+    for _, row in odds_df.iterrows():
+        # Match by mascot/city substring if needed
+        h_gf, h_ga = next((v for k, v in team_stats.items() if k in row['Home'] or row['Home'].split()[-1] in k), (3.05, 3.05))
+        a_gf, a_ga = next((v for k, v in team_stats.items() if k in row['Away'] or row['Away'].split()[-1] in k), (3.05, 3.05))
+        # Expected goals with 0.25 goal home-ice advantage
+        exp_home = ((h_gf + a_ga) / 2.0) + 0.125
+        exp_away = ((a_gf + h_ga) / 2.0) - 0.125
+        model_spread = round(-(exp_home - exp_away), 2)
+        model_total = round(exp_home + exp_away, 2)
+        results.append(evaluate_game(row, model_spread, model_total, row['Away'].split()[-1], row['Home'].split()[-1], 1.2, NHL_TOTAL_MIN))
     return pd.DataFrame(results)
 
 # ==========================================
 # 7. LIVE NEWS & BETTING VALIDATION
 # ==========================================
 def fetch_game_news(away_team, home_team, league):
-    query = quote(f'{away_team} {home_team} {league} injury OR weather OR quarterback OR lineup')
+    query = quote(f'{away_team} {home_team} {league} injury OR goalie OR lineup OR weather')
     rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
     headers = {"User-Agent": "Mozilla/5.0"}
     try:
         res = requests.get(rss_url, headers=headers, timeout=6)
         root = ET.fromstring(res.content)
-        headlines = []
-        for item in root.findall('.//item')[:4]:
-            title = item.find('title').text if item.find('title') is not None else ""
-            if title:
-                headlines.append(f"- {title}")
+        headlines = [f"- {item.find('title').text}" for item in root.findall('.//item')[:4] if item.find('title') is not None]
         return "\n".join(headlines) if headlines else "- No major recent headlines found."
     except Exception:
         return "- News fetch skipped."
 
-def validate_top_bets(actionable_df):
+def validate_todays_bets(actionable_df):
     top_plays = actionable_df.sort_values(by="Edge_Score", ascending=False).head(MAX_RESEARCH_GAMES)
     games_bundle = ""
-
     for i, (_, g) in enumerate(top_plays.iterrows(), 1):
         headlines = fetch_game_news(g['Away'], g['Home'], g['League'])
         games_bundle += (
             f"{i}. [{g['League']}] {g['Away_Short']} @ {g['Home_Short']} ({g['Kickoff_Time']})\n"
-            f"   Vegas: {g['Home_Short']} {g['Vegas_Spread']:+g} | O/U {g['Vegas_Total']} | Model: {g['Home_Short']} {g['Model_Spread']:+g} | Total {g['Model_Total']}\n"
+            f"   Vegas: {g['Home_Short']} {g['Vegas_Spread']:+g} | O/U {g['Vegas_Total']} | MLs: {g['Away_ML']}/{g['Home_ML']}\n"
             f"   Edges -> Spread: {g['Spread_Play']} | Total: {g['Total_Play']} | ML: {g['ML_Play']}\n"
             f"   Headlines:\n{headlines}\n\n"
         )
 
     prompt = f"""
-    You are a sharp sports betting analyst. Review today's top {len(top_plays)} model betting edges against the live headlines below:
+    You are a sharp multi-sport betting analyst (NFL, CFB, NBA, NHL). Review today's top {len(top_plays)} model edges against live headlines:
 
     {games_bundle}
 
     Keep it ultra-concise for a mobile push notification. For each numbered game, output 2 short lines:
-    - **Context:** Key injuries, QB news, or weather from the headlines.
+    - **Context:** Key injuries, starting QB/goalie/star news, back-to-backs, or weather from the headlines.
     - **Verdict:** **FIRE** or **PASS** + 1 sentence on why.
     """
-
     client = genai.Client(api_key=GEMINI_KEY)
-    response = client.models.generate_content(
-        model="gemini-3.5-flash-lite",
-        contents=prompt
-    )
+    response = client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt)
     return response.text
 
 # ==========================================
 # MAIN EXECUTION
 # ==========================================
-print(f"Checking games for {TODAY_STR} (CST)...")
-nfl_today = run_todays_nfl()
-cfb_today = run_todays_cfb()
-todays_slate = pd.concat([nfl_today, cfb_today], ignore_index=True)
+print(f"Running daily check for {TODAY_STR} (Thursday Lookahead Active: {IS_THURSDAY})...")
 
-if todays_slate.empty:
-    print(f"No NFL or AP Top 25 CFB games kicking off today ({TODAY_STR}). Exiting cleanly.")
-else:
-    # 1. Push Notification #1: Today's Snapped Score Predictions (Pick'em Card)
-    score_lines = []
-    for _, r in todays_slate.iterrows():
-        score_lines.append(
+# 1. Football Window: Thu -> Mon on Thursdays; Today-only on all other days
+fb_end_date = LOOKAHEAD_END_STR if IS_THURSDAY else TODAY_STR
+nfl_df = run_nfl(TODAY_STR, fb_end_date)
+cfb_df = run_cfb(TODAY_STR, fb_end_date)
+football_df = pd.concat([nfl_df, cfb_df], ignore_index=True)
+
+# 2. If Thursday, push the full Thu-Mon Pick'em Score Sheet first
+if IS_THURSDAY and not football_df.empty:
+    pickem_lines = []
+    for _, r in football_df.sort_values(by=["League", "Game_Date", "Kickoff_Time"]).iterrows():
+        pickem_lines.append(
             f"**[{r['League']}] {r['Proj_Score']}** ({r['Kickoff_Time']})\n"
             f"Vegas: {r['Home_Short']} {r['Vegas_Spread']:+g} | O/U {r['Vegas_Total']}"
         )
     send_ntfy(
-        title=f"Today's Football Projections ({TODAY_STR})",
-        body="\n\n".join(score_lines),
+        title=f"Weekend Pick'em Projections ({TODAY_STR} to {fb_end_date})",
+        body="\n\n".join(pickem_lines),
         tags="football,clipboard"
     )
 
-    # 2. Push Notification #2: Actionable +EV Betting Edges & AI Injury/Weather Check
-    actionable = todays_slate[
-        (todays_slate['Spread_Play'] != "-") |
-        (todays_slate['Total_Play'] != "-") |
-        (todays_slate['ML_Play'] != "-")
+# 3. Same-Day +EV Betting Scanner across NFL, CFB, NBA, and NHL
+todays_fb = football_df[football_df['Is_Today']] if not football_df.empty else pd.DataFrame()
+todays_nba = run_nba_today()
+todays_nhl = run_nhl_today()
+
+todays_all_sports = pd.concat([todays_fb, todays_nba, todays_nhl], ignore_index=True)
+
+if todays_all_sports.empty:
+    print(f"No NFL, AP Top 25 CFB, NBA, or NHL games kicking off today ({TODAY_STR}).")
+else:
+    actionable = todays_all_sports[
+        (todays_all_sports['Spread_Play'] != "-") |
+        (todays_all_sports['Total_Play'] != "-") |
+        (todays_all_sports['ML_Play'] != "-")
     ].sort_values(by="Edge_Score", ascending=False)
 
     if not actionable.empty:
         bet_summary = []
         for _, r in actionable.iterrows():
             edges = [x for x in [r['Spread_Play'], r['Total_Play'], r['ML_Play']] if x != "-"]
-            bet_summary.append(f"**[{r['League']}] {r['Away_Short']} @ {r['Home_Short']}**: " + " | ".join(edges))
+            bet_summary.append(f"**[{r['League']}] {r['Away_Short']} @ {r['Home_Short']}** ({r['Kickoff_Time']}): " + " | ".join(edges))
 
-        ai_briefing = validate_top_bets(actionable)
+        ai_briefing = validate_todays_bets(actionable)
         full_bet_msg = "\n".join(bet_summary) + "\n\n---\n\n" + ai_briefing
         send_ntfy(
-            title=f"Top Betting Edges & Injury Check ({len(actionable)} Plays)",
+            title=f"Today's +EV Betting Edges ({len(actionable)} Plays - {TODAY_STR})",
             body=full_bet_msg,
             tags="moneybag,rotating_light",
             priority="high"
         )
     else:
-        print("Games found today, but no spreads/totals/MLs exceeded edge thresholds.")
+        print(f"Scanned {len(todays_all_sports)} games today ({TODAY_STR}); none exceeded +EV thresholds.")
