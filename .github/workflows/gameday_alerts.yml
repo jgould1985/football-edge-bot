@@ -1,0 +1,33 @@
+YAML
+name: Game-Day Football Projections & Betting Alerts
+
+on:
+  schedule:
+    # Runs at 10:00 AM CST (16:00 UTC) every Thu, Fri, Sat, Sun, Mon during football season (Aug - Jan)
+    - cron: '0 16 * * 0,1,4,5,6'
+  workflow_dispatch: # Adds a manual "Run workflow" button in GitHub Actions so you can test anytime
+
+jobs:
+  run-projections:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run daily projections and push to ntfy
+        env:
+          ODDS_API_KEY: ${{ secrets.ODDS_API_KEY }}
+          CFBD_API_KEY: ${{ secrets.CFBD_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python main.py
