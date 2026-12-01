@@ -1,10 +1,13 @@
-name: Game-Day Football Projections & Betting Alerts
+name: Game-Day Football Projections & Paper-Betting Scanner
 
 on:
   schedule:
     # Runs daily at 10:00 AM CST (16:00 UTC)
     - cron: '0 16 * * *'
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   run-projections:
@@ -23,10 +26,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run daily projections and push to ntfy
+      - name: Run daily projections, grade paper bets, and push to ntfy
         env:
           ODDS_API_KEY: "${{ secrets.ODDS_API_KEY }}"
           CFBD_API_KEY: "${{ secrets.CFBD_API_KEY }}"
           GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}"
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"
         run: python main.py
+
+      - name: Commit updated paper_bets_log.csv
+        run: |
+          git config --local user.email "github-actions[bot]@users.noreply.github.com"
+          git config --local user.name "github-actions[bot]"
+          git add paper_bets_log.csv
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update paper-bet ledger" && git push)
