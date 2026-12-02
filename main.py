@@ -549,11 +549,11 @@ def run_nba_today():
         for _, r in stats_df.iterrows():
             team_metrics[r['TEAM_NAME']] = (float(r['OFF_RATING']), float(r['DEF_RATING']), float(r['PACE']))
     except Exception:
-        espn_res = requests.get("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings", timeout=12).json()
+                espn_res = requests.get("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings", timeout=12).json()
         for conf in espn_res.get("children", []):
             for entry in conf.get("standings", {}).get("entries", []):
                 name = entry["team"]["displayName"]
-                st = {s["name"]: s["value"] for s in entry.get("stats", [])}
+                st = {s["name"]: float(s["value"]) for s in entry.get("stats", []) if "value" in s and s["value"] is not None}
                 team_metrics[name] = (st.get("avgPointsFor", 114.0), st.get("avgPointsAgainst", 114.0), 99.5)
 
     cands = []
