@@ -159,6 +159,10 @@ def grade_pending_paper_bets():
         return "Ledger initialized ($0.00 P&L)."
 
     df = pd.read_csv(LOG_FILE)
+    # Ensure text columns stay object dtype even when initially empty/NaN
+    df["Status"] = df["Status"].astype(object)
+    df["Final_Score"] = df["Final_Score"].fillna("").astype(object)
+
     if df.empty or "PENDING" not in df["Status"].values:
         settled = df[df["Status"].isin(["WIN", "LOSS", "PUSH"])]
         wins = (settled["Status"] == "WIN").sum()
@@ -412,6 +416,10 @@ def evaluate_paper_opportunities(row, model_spread, model_total, away_short, hom
                 "Summary": f"Paper-Bet ${PAPER_UNIT:.0f} on **{away_short}/{home_short} UNDER {u_line}** via **{plat}** (Current: {row['Best_Under']['raw_dec']:.2f}x | Min: 1.87x | +{under_edge:g} edge)"
             })
 
+    # Keep only the single highest-conviction angle per game to prevent correlated double-dipping
+    if candidates:
+        candidates = [max(candidates, key=lambda x: x['Edge_Metric'])]
+
     proj_row = {
         **row, "Away_Short": away_short, "Home_Short": home_short,
         "Model_Spread": model_spread, "Model_Total": model_total, "Proj_Score": proj_score
@@ -492,204 +500,4 @@ def run_cfb(start_date, end_date):
     fbs_schools = [t['school'] for t in fbs_res]
     fbs_norm_set = {normalize_cfb_name(s, fbs_schools) for s in fbs_schools}
     sp_res = requests.get(f"https://api.collegefootballdata.com/ratings/sp?year={SEASON}", headers=headers, timeout=15).json()
-    sp_map = {normalize_cfb_name(t['team'], fbs_schools): t for t in sp_res if t.get('rating') is not None}
-    rank_res = requests.get(f"https://api.collegefootballdata.com/rankings?year={SEASON}", headers=headers, timeout=15).json()
-    top25 = set()
-    if rank_res:
-        latest_week = max(rank_res, key=lambda x: x['week'])
-        for poll in latest_week.get('polls', []):
-            if poll['poll'] == 'AP Top 25':
-                for r in poll['ranks']:
-                    top25.add(normalize_cfb_name(r['school'], fbs_schools))
-    for extra in MUST_INCLUDE_CFB:
-        top25.add(normalize_cfb_name(extra, fbs_schools))
-
-    projs, cands = [], []
-    for _, row in odds_df.iterrows():
-        h_norm, a_norm = normalize_cfb_name(row['Home'], fbs_schools), normalize_cfb_name(row['Away'], fbs_schools)
-        if h_norm not in top25 and a_norm not in top25:
-            continue
-        if not INCLUDE_FCS_GAMES and (h_norm not in fbs_norm_set or a_norm not in fbs_norm_set):
-            continue
-        h_match, a_match = sp_map.get(h_norm), sp_map.get(a_norm)
-        if not h_match or not a_match:
-            continue
-        m_spread = round(-((h_match['rating'] - a_match['rating']) * 0.85 + 2.5), 1)
-        m_total = round((h_match['offense']['rating'] + a_match['defense']['rating'] + a_match['offense']['rating'] + h_match['defense']['rating']) / 2, 1)
-        p, c = evaluate_paper_opportunities(row, m_spread, m_total, a_match['team'], h_match['team'], SPREAD_EDGE_MIN, TOTAL_EDGE_MIN)
-        projs.append(p)
-        if row['Is_Today']:
-            cands.extend(c)
-    return pd.DataFrame(projs), cands
-
-def get_yesterdays_teams(sport_path):
-    """Identifies teams that played yesterday to apply Back-to-Back fatigue penalties."""
-    url = f"https://site.api.espn.com/apis/site/v2/sports/{sport_path}/scoreboard?dates={YESTERDAY_STR.replace('-', '')}"
-    b2b_teams = set()
-    try:
-        res = requests.get(url, timeout=10).json()
-        for ev in res.get("events", []):
-            for comp in ev["competitions"][0]["competitors"]:
-                b2b_teams.add(comp["team"]["displayName"])
-    except Exception:
-        pass
-    return b2b_teams
-
-def run_nba_today():
-    odds_df = get_exchange_and_book_odds("basketball_nba", "NBA", TODAY_STR, TODAY_STR)
-    if odds_df.empty:
-        return []
-    b2b_teams = get_yesterdays_teams("basketball/nba")
-
-    team_metrics = {}
-    try:
-        from nba_api.stats.endpoints import leaguedashteamstats
-        stats_df = leaguedashteamstats.LeagueDashTeamStats(measure_type_detailed_defense='Advanced', timeout=10).get_data_frames()[0]
-        for _, r in stats_df.iterrows():
-            team_metrics[r['TEAM_NAME']] = (float(r['OFF_RATING']), float(r['DEF_RATING']), float(r['PACE']))
-    except Exception:
-        espn_res = requests.get("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings", timeout=12).json()
-        for conf in espn_res.get("children", []):
-            for entry in conf.get("standings", {}).get("entries", []):
-                name = entry["team"]["displayName"]
-                st = {s["name"]: float(s["value"]) for s in entry.get("stats", []) if "value" in s and s["value"] is not None}
-                team_metrics[name] = (st.get("avgPointsFor", 114.0), st.get("avgPointsAgainst", 114.0), 99.5)
-
-    cands = []
-    for _, row in odds_df.iterrows():
-        h_off, h_def, h_pace = team_metrics.get(row['Home'], (114.0, 114.0, 99.5))
-        a_off, a_def, a_pace = team_metrics.get(row['Away'], (114.0, 114.0, 99.5))
-        avg_pace = (h_pace + a_pace) / 200.0
-        h_net = (h_off - h_def) * avg_pace
-        a_net = (a_off - a_def) * avg_pace
-
-        b2b_adj = (-2.5 if row['Home'] in b2b_teams else 0.0) + (2.5 if row['Away'] in b2b_teams else 0.0)
-        m_spread = round(-((h_net - a_net) * 0.85 + 2.3 + b2b_adj), 1)
-        m_total = round((((h_off + a_def) / 2.0) + ((a_off + h_def) / 2.0)) * avg_pace, 1)
-        _, c = evaluate_paper_opportunities(row, m_spread, m_total, row['Away'].split()[-1], row['Home'].split()[-1], NBA_SPREAD_MIN, NBA_TOTAL_MIN)
-        cands.extend(c)
-    return cands
-
-def run_nhl_today():
-    odds_df = get_exchange_and_book_odds("icehockey_nhl", "NHL", TODAY_STR, TODAY_STR)
-    if odds_df.empty:
-        return []
-    b2b_teams = get_yesterdays_teams("hockey/nhl")
-
-    nhl_res = requests.get("https://api-web.nhle.com/v1/standings/now", timeout=15).json()
-    team_stats = {}
-    for t in nhl_res.get("standings", []):
-        name = t.get("teamName", {}).get("default", "")
-        gp = max(1, t.get("gamesPlayed", 1))
-        gf_pg = t.get("goalFor", 3.0 * gp) / gp
-        ga_pg = t.get("goalAgainst", 3.0 * gp) / gp
-        pts_pct = t.get("pointPctg", 0.500)
-        regressed_diff = ((gf_pg - ga_pg) * 0.65) + ((pts_pct - 0.500) * 3.2 * 0.35)
-        team_stats[name] = (gf_pg, ga_pg, regressed_diff)
-
-    cands = []
-    for _, row in odds_df.iterrows():
-        h_gf, h_ga, h_diff = next((v for k, v in team_stats.items() if k in row['Home'] or row['Home'].split()[-1] in k), (3.05, 3.05, 0.0))
-        a_gf, a_ga, a_diff = next((v for k, v in team_stats.items() if k in row['Away'] or row['Away'].split()[-1] in k), (3.05, 3.05, 0.0))
-
-        b2b_adj = (-0.25 if row['Home'] in b2b_teams else 0.0) + (0.25 if row['Away'] in b2b_teams else 0.0)
-        m_spread = round(-((h_diff - a_diff) * 0.8 + 0.22 + b2b_adj), 2)
-        m_total = round(((h_gf + a_ga) / 2.0) + ((a_gf + h_ga) / 2.0) - (0.15 if (row['Home'] in b2b_teams or row['Away'] in b2b_teams) else 0.0), 2)
-        _, c = evaluate_paper_opportunities(row, m_spread, m_total, row['Away'].split()[-1], row['Home'].split()[-1], 1.35, NHL_TOTAL_MIN)
-        cands.extend(c)
-    return cands
-
-# ==========================================
-# 7. LIVE NEWS & PAPER-BET CONTEXT VALIDATION
-# ==========================================
-def fetch_game_news(matchup, league):
-    query = quote(f'{matchup} {league} injury OR starting goalie OR quarterback OR lineup OR weather')
-    rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
-    try:
-        res = requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
-        root = ET.fromstring(res.content)
-        headlines = [f"- {item.find('title').text}" for item in root.findall('.//item')[:4] if item.find('title') is not None]
-        return "\n".join(headlines) if headlines else "- No major injury/lineup headlines found."
-    except Exception:
-        return "- News check skipped."
-
-def validate_paper_bets(top_cands):
-    bundle = ""
-    for i, c in enumerate(top_cands, 1):
-        headlines = fetch_game_news(c['Matchup'], c['League'])
-        bundle += f"{i}. [{c['League']}] {c['Matchup']} -> {c['Summary']}\n   Headlines:\n{headlines}\n\n"
-
-    prompt = f"""
-    You are a sharp multi-sport risk analyst evaluating paper-bets across Novig, ProphetX, Kalshi, and US books.
-    Check these top {len(top_cands)} simulated $5 paper-bets against today's live headlines:
-
-    {bundle}
-
-    For each numbered play, provide 2 crisp lines:
-    - **Context:** Key injuries, starting QB/goalie confirmation, rest/B2B, or weather from the headlines.
-    - **Confidence:** **STRONG LOG** (edge holds up) or **FADE WARNING** (headline explains why the exchange price is cheap).
-    """
-    client = genai.Client(api_key=GEMINI_KEY)
-    return client.models.generate_content(model="gemini-3.5-flash-lite", contents=prompt).text
-
-# ==========================================
-# MAIN EXECUTION
-# ==========================================
-print(f"Running daily check for {TODAY_STR} (Thursday Pick'em Lookahead: {IS_THURSDAY})...")
-
-# 1. Auto-Grade Yesterday's Paper Bets & Load Running Ledger
-ledger_status = grade_pending_paper_bets()
-print(ledger_status)
-
-# 2. Run Football Models (Thu->Mon window on Thursday; Today-only on all other days)
-fb_end = LOOKAHEAD_END_STR if IS_THURSDAY else TODAY_STR
-nfl_df, nfl_cands = run_nfl(TODAY_STR, fb_end)
-cfb_df, cfb_cands = run_cfb(TODAY_STR, fb_end)
-football_df = pd.concat([nfl_df, cfb_df], ignore_index=True)
-
-if IS_THURSDAY and not football_df.empty:
-    pickem_lines = [
-        f"**[{r['League']}] {r['Proj_Score']}** ({r['Kickoff_Time']})\nMarket: {r['Home_Short']} {r['Vegas_Spread']:+g} | O/U {r['Vegas_Total']}"
-        for _, r in football_df.sort_values(by=["League", "Game_Date", "Kickoff_Time"]).iterrows()
-    ]
-    send_ntfy(
-        title=f"Weekend Pick'em Projections ({TODAY_STR} to {fb_end})",
-        body="\n\n".join(pickem_lines),
-        tags="football,clipboard"
-    )
-
-# 3. Collect Same-Day Paper-Bet Opportunities Across All 4 Sports
-all_cands = nfl_cands + cfb_cands + run_nba_today() + run_nhl_today()
-
-if not all_cands:
-    print(f"No +EV paper-bet edges met thresholds today ({TODAY_STR}).")
-else:
-    top_cands = sorted(all_cands, key=lambda x: x['Edge_Metric'], reverse=True)[:MAX_DAILY_PAPER_BETS]
-
-    # Append new paper-bets to paper_bets_log.csv (avoid duplicates if run twice in one day)
-    log_df = pd.read_csv(LOG_FILE)
-    new_rows = []
-    for c in top_cands:
-        already_logged = ((log_df["Date"] == c["Game_Date"]) & (log_df["Matchup"] == c["Matchup"]) & (log_df["Bet_Type"] == c["Bet_Type"])).any()
-        if not already_logged:
-            new_rows.append({
-                "Date": c["Game_Date"], "League": c["League"], "Matchup": c["Matchup"],
-                "Bet_Type": c["Bet_Type"], "Selection": c["Selection"], "Line": c["Line"],
-                "Best_Platform": c["Best_Platform"], "Best_Multiplier": c["Best_Multiplier"],
-                "Min_Multiplier": c["Min_Multiplier"], "Stake": PAPER_UNIT,
-                "Status": "PENDING", "Final_Score": "", "PnL": 0.0
-            })
-    if new_rows:
-        log_df = pd.concat([log_df, pd.DataFrame(new_rows)], ignore_index=True)
-        log_df.to_csv(LOG_FILE, index=False)
-
-    ai_notes = validate_paper_bets(top_cands)
-    bet_lines = [f"{i}. [{c['League']}] {c['Summary']}" for i, c in enumerate(top_cands, 1)]
-    full_msg = f"**{ledger_status}**\n\n" + "\n\n".join(bet_lines) + "\n\n---\n\n" + ai_notes
-
-    send_ntfy(
-        title=f"Daily Paper-Bet Log ({len(top_cands)} Plays - {TODAY_STR})",
-        body=full_msg,
-        tags="chart_with_upwards_trend,moneybag",
-        priority="high"
-    )
+    
