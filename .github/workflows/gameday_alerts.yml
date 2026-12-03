@@ -2,7 +2,7 @@ name: Game-Day Football Projections & Paper-Betting Scanner
 
 on:
   schedule:
-    - cron: '0 16 * * *'
+    - cron: '17 15 * * *'
   workflow_dispatch:
 
 permissions:
@@ -31,7 +31,7 @@ jobs:
           CFBD_API_KEY: "${{ secrets.CFBD_API_KEY }}"
           GEMINI_API_KEY: "${{ secrets.GEMINI_API_KEY }}"
           NTFY_TOPIC: "${{ secrets.NTFY_TOPIC }}"
-        run: python main.py
+        run: python run.py
 
       - name: Commit updated paper_bets_log.csv
         run: |
