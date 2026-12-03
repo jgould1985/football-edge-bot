@@ -1,6 +1,11 @@
 Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Multiplier,Stake,Status,Final_Score,PnL
-2026-12-02,NBA,Denver Nuggets @ Philadelphia 76ers,ML,Philadelphia 76ers,0.0,US Book (Underdog Ref),3.6,2.0,5.0,PENDING,,0.0
-2026-12-02,NBA,Denver Nuggets @ Philadelphia 76ers,SPREAD,Philadelphia 76ers,7.5,US Book (Underdog Ref),1.98,1.87,5.0,PENDING,,0.0
+2026-12-02,NBA,Denver Nuggets @ Philadelphia 76ers,ML,Philadelphia 76ers,0.0,US Book (Underdog Ref),3.6,2.0,5.0,WIN,103-119,13.0
+2026-12-02,NBA,Denver Nuggets @ Philadelphia 76ers,SPREAD,Philadelphia 76ers,7.5,US Book (Underdog Ref),1.98,1.87,5.0,WIN,103-119,4.9
 2026-12-02,NHL,Pittsburgh Penguins @ St Louis Blues,ML,St Louis Blues,0.0,Novig,1.8,1.56,5.0,PENDING,,0.0
-2026-12-02,NBA,Orlando Magic @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Novig,1.901,1.65,5.0,PENDING,,0.0
-2026-12-02,NBA,Toronto Raptors @ San Antonio Spurs,TOTAL,OVER,213.5,Novig,1.943,1.87,5.0,PENDING,,0.0
+2026-12-02,NBA,Orlando Magic @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Novig,1.901,1.65,5.0,LOSS,104-96,-5.0
+2026-12-02,NBA,Toronto Raptors @ San Antonio Spurs,TOTAL,OVER,213.5,Novig,1.943,1.87,5.0,WIN,109-120,4.71
+2026-12-03,NHL,Washington Capitals @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Kalshi,1.885,1.53,5.0,PENDING,,0.0
+2026-12-03,NHL,Columbus Blue Jackets @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,Kalshi,1.37,1.18,5.0,PENDING,,0.0
+2026-12-03,NHL,Colorado Avalanche @ Detroit Red Wings,ML,Colorado Avalanche,0.0,Kalshi,1.752,1.51,5.0,PENDING,,0.0
+2026-12-03,NHL,Minnesota Wild @ Los Angeles Kings,ML,Minnesota Wild,0.0,Kalshi,1.752,1.56,5.0,PENDING,,0.0
+2026-12-03,NHL,Dallas Stars @ Seattle Kraken,ML,Seattle Kraken,0.0,Kalshi,2.94,2.53,5.0,PENDING,,0.0
