@@ -1,1 +1,1 @@
-# football-edge-bot
+# football-edge-bot from Gemini
