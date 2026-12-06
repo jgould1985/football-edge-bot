@@ -14,9 +14,14 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-04,NBA,Philadelphia 76ers @ Atlanta Hawks,ML,Atlanta Hawks,0.0,Kalshi,2.04,1.77,5.0,WIN,98-107,5.2
 2026-12-04,NHL,Chicago Blackhawks @ St Louis Blues,ML,St Louis Blues,0.0,Novig,1.398,1.36,5.0,PENDING,,0.0
 2026-12-04,CFB,Jacksonville State Gamecocks @ Liberty Flames,SPREAD,Liberty Flames,-11.5,Kalshi,1.962,1.87,5.0,LOSS,20-17,-5.0
-2026-12-05,CFB,UCLA Bruins @ Indiana Hoosiers,ML,UCLA Bruins,0.0,ProphetX,6.5,3.36,5.0,PENDING,,0.0
-2026-12-05,NHL,Philadelphia Flyers @ Minnesota Wild,ML,Minnesota Wild,0.0,Kalshi,1.515,1.26,5.0,PENDING,,0.0
-2026-12-05,NBA,Boston Celtics @ Detroit Pistons,ML,Detroit Pistons,0.0,Novig,3.03,2.13,5.0,PENDING,,0.0
-2026-12-05,NHL,Columbus Blue Jackets @ Nashville Predators,ML,Nashville Predators,0.0,Novig,1.82,1.5,5.0,PENDING,,0.0
-2026-12-05,NHL,Toronto Maple Leafs @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,Kalshi,1.408,1.23,5.0,PENDING,,0.0
-2026-12-05,NHL,Washington Capitals @ Calgary Flames,ML,Calgary Flames,0.0,Novig,15.38,2.53,5.0,PENDING,,0.0
+2026-12-05,CFB,UCLA Bruins @ Indiana Hoosiers,ML,UCLA Bruins,0.0,ProphetX,6.5,3.36,5.0,LOSS,21-31,-5.0
+2026-12-05,NHL,Philadelphia Flyers @ Minnesota Wild,ML,Minnesota Wild,0.0,Kalshi,1.515,1.26,5.0,WIN,1-2,2.57
+2026-12-05,NBA,Boston Celtics @ Detroit Pistons,ML,Detroit Pistons,0.0,Novig,3.03,2.13,5.0,LOSS,117-103,-5.0
+2026-12-05,NHL,Columbus Blue Jackets @ Nashville Predators,ML,Nashville Predators,0.0,Novig,1.82,1.5,5.0,LOSS,2-1,-5.0
+2026-12-05,NHL,Toronto Maple Leafs @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,Kalshi,1.408,1.23,5.0,WIN,3-4,2.04
+2026-12-05,NHL,Washington Capitals @ Calgary Flames,ML,Calgary Flames,0.0,Novig,15.38,2.53,5.0,LOSS,10-3,-5.0
+2026-12-06,NFL,Carolina Panthers @ Minnesota Vikings,ML,Carolina Panthers,0.0,Kalshi,3.7,2.1,5.0,PENDING,,0.0
+2026-12-06,NFL,Green Bay Packers @ New Orleans Saints,ML,New Orleans Saints,0.0,Kalshi,3.57,2.2,5.0,PENDING,,0.0
+2026-12-06,NFL,Jacksonville Jaguars @ Chicago Bears,ML,Jacksonville Jaguars,0.0,ProphetX,2.54,1.79,5.0,PENDING,,0.0
+2026-12-06,NFL,Miami Dolphins @ Denver Broncos,ML,Miami Dolphins,0.0,US Book (Underdog Ref),13.0,4.41,5.0,PENDING,,0.0
+2026-12-06,NFL,Buffalo Bills @ New England Patriots,ML,New England Patriots,0.0,Novig,4.88,2.98,5.0,PENDING,,0.0
