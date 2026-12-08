@@ -25,8 +25,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-06,NFL,Jacksonville Jaguars @ Chicago Bears,ML,Jacksonville Jaguars,0.0,ProphetX,2.54,1.79,5.0,LOSS,9-27,-5.0
 2026-12-06,NFL,Miami Dolphins @ Denver Broncos,ML,Miami Dolphins,0.0,US Book (Underdog Ref),13.0,4.41,5.0,LOSS,10-41,-5.0
 2026-12-06,NFL,Buffalo Bills @ New England Patriots,ML,New England Patriots,0.0,Novig,4.88,2.98,5.0,WIN,24-26,19.4
-2026-12-07,NHL,Columbus Blue Jackets @ Tampa Bay Lightning,ML,Tampa Bay Lightning,0.0,Kalshi,1.82,1.53,5.0,PENDING,,0.0
-2026-12-07,NBA,Charlotte Hornets @ Toronto Raptors,ML,Toronto Raptors,0.0,ProphetX,1.444,1.31,5.0,PENDING,,0.0
-2026-12-07,NFL,Dallas Cowboys @ Seattle Seahawks,ML,Dallas Cowboys,0.0,Kalshi,3.33,2.95,5.0,PENDING,,0.0
-2026-12-07,NBA,Miami Heat @ Indiana Pacers,ML,Miami Heat,0.0,Novig,2.17,2.01,5.0,PENDING,,0.0
-2026-12-07,NHL,Colorado Avalanche @ New York Islanders,ML,Colorado Avalanche,0.0,Novig,1.741,1.67,5.0,PENDING,,0.0
+2026-12-07,NHL,Columbus Blue Jackets @ Tampa Bay Lightning,ML,Tampa Bay Lightning,0.0,Kalshi,1.82,1.53,5.0,LOSS,3-2,-5.0
+2026-12-07,NBA,Charlotte Hornets @ Toronto Raptors,ML,Toronto Raptors,0.0,ProphetX,1.444,1.31,5.0,WIN,111-117,2.22
+2026-12-07,NFL,Dallas Cowboys @ Seattle Seahawks,ML,Dallas Cowboys,0.0,Kalshi,3.33,2.95,5.0,LOSS,10-36,-5.0
+2026-12-07,NBA,Miami Heat @ Indiana Pacers,ML,Miami Heat,0.0,Novig,2.17,2.01,5.0,LOSS,110-138,-5.0
+2026-12-07,NHL,Colorado Avalanche @ New York Islanders,ML,Colorado Avalanche,0.0,Novig,1.741,1.67,5.0,WIN,2-1,3.71
+2026-12-08,NBA,San Antonio Spurs @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,ProphetX,4.15,2.25,5.0,PENDING,,0.0
+2026-12-08,NHL,Seattle Kraken @ San Jose Sharks,ML,Seattle Kraken,0.0,Novig,2.27,1.8,5.0,PENDING,,0.0
+2026-12-08,NHL,Philadelphia Flyers @ Winnipeg Jets,ML,Winnipeg Jets,0.0,Novig,1.833,1.63,5.0,PENDING,,0.0
+2026-12-08,NHL,New York Rangers @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,Novig,1.315,1.21,5.0,PENDING,,0.0
+2026-12-08,NHL,Nashville Predators @ Calgary Flames,ML,Nashville Predators,0.0,Kalshi,1.725,1.62,5.0,PENDING,,0.0
