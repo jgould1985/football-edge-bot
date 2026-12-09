@@ -26,4 +26,193 @@ def grade_pending_clean():
         d_clean = str(d).replace("-", "")
         for lg, path in sport_paths.items():
             raw_scores = main.fetch_completed_scores(path, d_clean)
-            score_lookup[(lg, str(d))] = {(clean_team_str(a), clean_team_str(h)): sc for (a,
+            score_lookup[(lg, str(d))] = {(clean_team_str(a), clean_team_str(h)): sc for (a, h), sc in raw_scores.items()}
+
+    for idx, row in df[df["Status"] == "PENDING"].iterrows():
+        games = score_lookup.get((row["League"], str(row["Date"])), {})
+        away_team, home_team = row["Matchup"].split(" @ ")
+        matched = games.get((clean_team_str(away_team), clean_team_str(home_team)))
+        if not matched:
+            continue
+        a_pts, h_pts = matched
+        df.at[idx, "Final_Score"] = f"{int(a_pts)}-{int(h_pts)}"
+        mult, stake = float(row["Best_Multiplier"]), float(row["Stake"])
+        if row["Bet_Type"] == "ML":
+            winner = home_team if h_pts > a_pts else (away_team if a_pts > h_pts else "TIE")
+            df.at[idx, "Status"], df.at[idx, "PnL"] = ("PUSH", 0.0) if winner == "TIE" else (("WIN", round(stake * (mult - 1.0), 2)) if row["Selection"] == winner else ("LOSS", -stake))
+        elif row["Bet_Type"] == "SPREAD":
+            cover = ((h_pts - a_pts) if row["Selection"] == home_team else (a_pts - h_pts)) + float(row["Line"])
+            df.at[idx, "Status"], df.at[idx, "PnL"] = ("WIN", round(stake * (mult - 1.0), 2)) if cover > 0 else (("LOSS", -stake) if cover < 0 else ("PUSH", 0.0))
+        elif row["Bet_Type"] == "TOTAL":
+            tot = a_pts + h_pts
+            line = float(row["Line"])
+            won = (row["Selection"] == "OVER" and tot > line) or (row["Selection"] == "UNDER" and tot < line)
+            df.at[idx, "Status"], df.at[idx, "PnL"] = ("WIN", round(stake * (mult - 1.0), 2)) if won else (("PUSH", 0.0) if tot == line else ("LOSS", -stake))
+
+    df.to_csv(main.LOG_FILE, index=False)
+    settled = df[df["Status"].isin(["WIN", "LOSS", "PUSH"])]
+    wins, losses, pushes = (settled["Status"] == "WIN").sum(), (settled["Status"] == "LOSS").sum(), (settled["Status"] == "PUSH").sum()
+    pnl = settled["PnL"].sum() if not settled.empty else 0.0
+    roi = (pnl / (len(settled) * main.PAPER_UNIT) * 100) if len(settled) > 0 else 0.0
+    return f"Paper Record: {wins}W-{losses}L-{pushes}P | Net P&L: ${pnl:+.2f} ({roi:+.1f}% ROI)"
+
+def send_compact_ntfy(title, lines, tags="football", priority="default"):
+    url = f"https://ntfy.sh/{main.NTFY_TOPIC}"
+    chunks, current = [], ""
+    for line in lines:
+        if len(current) + len(line) + 1 > 1400 and current:
+            chunks.append(current.strip())
+            current = line + "\n"
+        else:
+            current += line + "\n"
+    if current.strip():
+        chunks.append(current.strip())
+    for idx, chunk in enumerate(chunks, 1):
+        chunk_title = f"{title} ({idx}/{len(chunks)})" if len(chunks) > 1 else title
+        headers = {"Title": chunk_title, "Tags": tags, "Priority": priority, "Markdown": "yes"}
+        requests.post(url, data=chunk.encode("utf-8"), headers=headers, timeout=15)
+
+def get_nfl_official_injuries():
+    """Pulls official Out/Doubtful/IR statuses from nflverse via nflreadpy."""
+    try:
+        inj = nfl.load_injuries([main.SEASON]).to_pandas()
+        latest_wk = inj["week"].max()
+        cur = inj[(inj["week"] == latest_wk) & (inj["report_status"].isin(["Out", "Doubtful", "Injured Reserve"]))]
+        by_team = {}
+        for _, r in cur.iterrows():
+            by_team.setdefault(r["team"], []).append(f"{r['full_name']} ({r['position']} - {r['report_status']})")
+        return by_team
+    except Exception:
+        return {}
+
+def get_b2b_teams(sport_path):
+    url = f"https://site.api.espn.com/apis/site/v2/sports/{sport_path}/scoreboard?dates={main.YESTERDAY_STR.replace('-', '')}"
+    b2b = set()
+    try:
+        for ev in requests.get(url, timeout=10).json().get("events", []):
+            for comp in ev["competitions"][0]["competitors"]:
+                b2b.add(comp["team"]["displayName"])
+    except Exception:
+        pass
+    return b2b
+
+def run_nba_safe():
+    odds_df = main.get_exchange_and_book_odds("basketball_nba", "NBA", main.TODAY_STR, main.TODAY_STR)
+    if odds_df.empty:
+        return []
+    b2b = get_b2b_teams("basketball/nba")
+    metrics = {}
+    try:
+        for conf in requests.get("https://site.api.espn.com/apis/v2/sports/basketball/nba/standings", timeout=12).json().get("children", []):
+            for entry in conf.get("standings", {}).get("entries", []):
+                st = {s["name"]: float(s["value"]) for s in entry.get("stats", []) if "value" in s and s["value"] is not None}
+                metrics[entry["team"]["displayName"]] = (st.get("avgPointsFor", 114.0), st.get("avgPointsAgainst", 114.0))
+    except Exception:
+        pass
+    cands = []
+    for _, row in odds_df.iterrows():
+        h_ppg, h_papg = metrics.get(row['Home'], (114.0, 114.0))
+        a_ppg, a_papg = metrics.get(row['Away'], (114.0, 114.0))
+        b2b_adj = (-2.5 if row['Home'] in b2b else 0.0) + (2.5 if row['Away'] in b2b else 0.0)
+        m_spread = round(-(((h_ppg - h_papg) - (a_ppg - a_papg)) * 0.85 + 2.3 + b2b_adj), 1)
+        m_total = round(((h_ppg + a_papg) / 2.0) + ((a_ppg + h_papg) / 2.0), 1)
+        _, c = main.evaluate_paper_opportunities(row, m_spread, m_total, row['Away'].split()[-1], row['Home'].split()[-1], main.NBA_SPREAD_MIN, main.NBA_TOTAL_MIN)
+        cands.extend(c)
+    return cands
+
+def run_nhl_safe():
+    odds_df = main.get_exchange_and_book_odds("icehockey_nhl", "NHL", main.TODAY_STR, main.TODAY_STR)
+    if odds_df.empty:
+        return []
+    b2b = get_b2b_teams("hockey/nhl")
+    stats = {}
+    for t in requests.get("https://api-web.nhle.com/v1/standings/now", timeout=15).json().get("standings", []):
+        gp = max(1, t.get("gamesPlayed", 1))
+        gf, ga = t.get("goalFor", 3.0 * gp) / gp, t.get("goalAgainst", 3.0 * gp) / gp
+        stats[t.get("teamName", {}).get("default", "")] = (gf, ga, ((gf - ga) * 0.65) + ((t.get("pointPctg", 0.5) - 0.5) * 3.2 * 0.35))
+    cands = []
+    for _, row in odds_df.iterrows():
+        h_gf, h_ga, h_diff = next((v for k, v in stats.items() if k in row['Home'] or row['Home'].split()[-1] in k), (3.05, 3.05, 0.0))
+        a_gf, a_ga, a_diff = next((v for k, v in stats.items() if k in row['Away'] or row['Away'].split()[-1] in k), (3.05, 3.05, 0.0))
+        b2b_adj = (-0.25 if row['Home'] in b2b else 0.0) + (0.25 if row['Away'] in b2b else 0.0)
+        m_spread = round(-((h_diff - a_diff) * 0.8 + 0.22 + b2b_adj), 2)
+        m_total = round(((h_gf + a_ga) / 2.0) + ((a_gf + h_ga) / 2.0) - (0.15 if (row['Home'] in b2b or row['Away'] in b2b) else 0.0), 2)
+        _, c = main.evaluate_paper_opportunities(row, m_spread, m_total, row['Away'].split()[-1], row['Home'].split()[-1], 1.35, main.NHL_TOTAL_MIN)
+        cands.extend(c)
+    return cands
+
+def validate_bets_safe(top_cands, nfl_injuries):
+    bundle = ""
+    for i, c in enumerate(top_cands, 1):
+        query = quote(f"{c['Matchup']} {c['League']} injury OR goalie OR quarterback OR lineup")
+        rss_url = f"https://news.google.com/rss/search?q={query}&hl=en-US&gl=US&ceid=US:en"
+        try:
+            root = ET.fromstring(requests.get(rss_url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6).content)
+            hl = "\n".join([f"- {it.find('title').text}" for it in root.findall('.//item')[:3] if it.find('title') is not None]) or "- No major headlines."
+        except Exception:
+            hl = "- News skipped."
+        inj_note = f"\nOfficial NFL Out/IR: {nfl_injuries}" if (c['League'] == "NFL" and nfl_injuries) else ""
+        bundle += f"{i}. [{c['League']}] {c['Matchup']} -> {c['Summary']}{inj_note}\n{hl}\n\n"
+
+    prompt = (
+        "Review these paper-bets against live headlines and official injury lists. "
+        "CRITICAL: Never assume an injured/IR player is returning unless a headline explicitly confirms they are active. "
+        "If a starting QB/goalie/star is OUT, always issue a **FADE WARNING**. "
+        "Output 1 ultra-short bullet per game with **STRONG LOG** or **FADE WARNING** + key reason:\n\n" + bundle
+    )
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={main.GEMINI_KEY}"
+    res = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=20).json()
+    try:
+        return res["candidates"][0]["content"]["parts"][0]["text"]
+    except Exception:
+        return f"- News summary unavailable ({res.get('error', {}).get('message', 'API response error')})."
+
+# ==========================================
+# MAIN EXECUTION
+# ==========================================
+ledger_status = grade_pending_clean()
+print(ledger_status)
+
+fb_end = main.LOOKAHEAD_END_STR if main.IS_THURSDAY else main.TODAY_STR
+nfl_res = main.run_nfl(main.TODAY_STR, fb_end)
+nfl_df, nfl_cands = nfl_res if nfl_res is not None else (pd.DataFrame(), [])
+cfb_df, cfb_cands = run_cfb_expanded(main.TODAY_STR, fb_end)
+
+if main.IS_THURSDAY:
+    if not nfl_df.empty:
+        send_compact_ntfy("NFL Weekend Pick'em", [f"• **{r['Proj_Score']}** ({r['Kickoff_Time'][:3]}) | Mkt: {r['Home_Short']} {r['Vegas_Spread']:+g}" for _, r in nfl_df.sort_values(by=["Game_Date", "Kickoff_Time"]).iterrows()], tags="football")
+    if not cfb_df.empty:
+        send_compact_ntfy("CFB Pick'em Slate", [f"• **{r['Proj_Score']}** ({r['Kickoff_Time'][:3]}) | Mkt: {r['Home_Short']} {r['Vegas_Spread']:+g}" for _, r in cfb_df.sort_values(by=["Game_Date", "Kickoff_Time"]).iterrows()], tags="football")
+
+raw_cands = nfl_cands + cfb_cands + run_nba_safe() + run_nhl_safe()
+all_cands = []
+for c in raw_cands:
+    if c["Best_Multiplier"] > MAX_MULTIPLIER:
+        continue
+    c["Rank_Score"] = round(c["Edge_Metric"] * (0.75 if c["Bet_Type"] == "ML" else 1.15), 2)
+    all_cands.append(c)
+
+if not all_cands:
+    print(f"No +EV paper-bet edges met thresholds today ({main.TODAY_STR}).")
+else:
+    top_cands = sorted(all_cands, key=lambda x: x["Rank_Score"], reverse=True)[:main.MAX_DAILY_PAPER_BETS]
+    log_df = pd.read_csv(main.LOG_FILE)
+    new_rows = []
+    for c in top_cands:
+        already = ((log_df["Date"] == c["Game_Date"]) & (log_df["Matchup"] == c["Matchup"]) & (log_df["Bet_Type"] == c["Bet_Type"])).any()
+        if not already:
+            new_rows.append({
+                "Date": c["Game_Date"], "League": c["League"], "Matchup": c["Matchup"],
+                "Bet_Type": c["Bet_Type"], "Selection": c["Selection"], "Line": c["Line"],
+                "Best_Platform": c["Best_Platform"], "Best_Multiplier": c["Best_Multiplier"],
+                "Min_Multiplier": c["Min_Multiplier"], "Stake": main.PAPER_UNIT,
+                "Status": "PENDING", "Final_Score": "", "PnL": 0.0
+            })
+    if new_rows:
+        pd.concat([log_df, pd.DataFrame(new_rows)], ignore_index=True).to_csv(main.LOG_FILE, index=False)
+
+    nfl_inj = get_nfl_official_injuries() if any(c["League"] == "NFL" for c in top_cands) else {}
+    ai_notes = validate_bets_safe(top_cands, nfl_inj)
+    bet_lines = [f"**{ledger_status}**"] + [f"{i}. [{c['League']}] {c['Summary']}" for i, c in enumerate(top_cands, 1)]
+    send_compact_ntfy(f"Paper-Bets ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
+    send_compact_ntfy(f"Injury/News Check ({main.TODAY_STR})", ai_notes.splitlines(), tags="rotating_light")
