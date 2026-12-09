@@ -1,4 +1,5 @@
 import re
+import time
 import xml.etree.ElementTree as ET
 from urllib.parse import quote
 import requests
@@ -160,12 +161,16 @@ def validate_bets_safe(top_cands, nfl_injuries):
         "If a starting QB/goalie/star is OUT, always issue a **FADE WARNING**. "
         "Output 1 ultra-short bullet per game with **STRONG LOG** or **FADE WARNING** + key reason:\n\n" + bundle
     )
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key={main.GEMINI_KEY}"
-    res = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=20).json()
-    try:
-        return res["candidates"][0]["content"]["parts"][0]["text"]
-    except Exception:
-        return f"- News summary unavailable ({res.get('error', {}).get('message', 'API response error')})."
+    for model_name in ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]:
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={main.GEMINI_KEY}"
+        try:
+            res = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=20).json()
+            if "candidates" in res:
+                return res["candidates"][0]["content"]["parts"][0]["text"]
+        except Exception:
+            pass
+        time.sleep(1.5)
+    return f"Raw Headlines Fallback:\n{bundle.strip()}"
 
 # ==========================================
 # MAIN EXECUTION
