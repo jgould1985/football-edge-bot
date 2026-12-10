@@ -35,6 +35,11 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-08,NHL,Philadelphia Flyers @ Winnipeg Jets,ML,Winnipeg Jets,0.0,Novig,1.833,1.63,5.0,WIN,3-4,4.17
 2026-12-08,NHL,New York Rangers @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,Novig,1.315,1.21,5.0,WIN,0-6,1.57
 2026-12-08,NHL,Nashville Predators @ Calgary Flames,ML,Nashville Predators,0.0,Kalshi,1.725,1.62,5.0,LOSS,5-6,-5.0
-2026-12-09,NHL,Detroit Red Wings @ New Jersey Devils,ML,New Jersey Devils,0.0,Kalshi,1.562,1.29,5.0,PENDING,,0.0
-2026-12-09,NHL,San Jose Sharks @ Los Angeles Kings,ML,Los Angeles Kings,0.0,Kalshi,1.515,1.45,5.0,PENDING,,0.0
-2026-12-09,NHL,Toronto Maple Leafs @ Dallas Stars,ML,Dallas Stars,0.0,Kalshi,1.562,1.53,5.0,PENDING,,0.0
+2026-12-09,NHL,Detroit Red Wings @ New Jersey Devils,ML,New Jersey Devils,0.0,Kalshi,1.562,1.29,5.0,WIN,1-7,2.81
+2026-12-09,NHL,San Jose Sharks @ Los Angeles Kings,ML,Los Angeles Kings,0.0,Kalshi,1.515,1.45,5.0,WIN,3-6,2.57
+2026-12-09,NHL,Toronto Maple Leafs @ Dallas Stars,ML,Dallas Stars,0.0,Kalshi,1.562,1.53,5.0,WIN,0-3,2.81
+2026-12-10,NFL,Minnesota Vikings @ New England Patriots,ML,New England Patriots,0.0,Novig,3.08,1.97,5.0,PENDING,,0.0
+2026-12-10,NBA,Utah Jazz @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Kalshi,1.448,1.25,5.0,PENDING,,0.0
+2026-12-10,NBA,Detroit Pistons @ Philadelphia 76ers,ML,Detroit Pistons,0.0,Novig,2.74,2.1,5.0,PENDING,,0.0
+2026-12-10,NBA,Minnesota Timberwolves @ Sacramento Kings,ML,Minnesota Timberwolves,0.0,Novig,1.274,1.14,5.0,PENDING,,0.0
+2026-12-10,NHL,Washington Capitals @ Seattle Kraken,ML,Seattle Kraken,0.0,Novig,2.74,2.2,5.0,PENDING,,0.0
