@@ -73,18 +73,53 @@ def send_compact_ntfy(title, lines, tags="football", priority="default"):
         headers = {"Title": chunk_title, "Tags": tags, "Priority": priority, "Markdown": "yes"}
         requests.post(url, data=chunk.encode("utf-8"), headers=headers, timeout=15)
 
-def get_nfl_official_injuries():
-    """Pulls official Out/Doubtful/IR statuses from nflverse via nflreadpy."""
+def get_nfl_injury_data():
+    """Returns (all_out_by_team, teams_with_qb_out) from nflverse via nflreadpy."""
     try:
         inj = nfl.load_injuries([main.SEASON]).to_pandas()
         latest_wk = inj["week"].max()
         cur = inj[(inj["week"] == latest_wk) & (inj["report_status"].isin(["Out", "Doubtful", "Injured Reserve"]))]
-        by_team = {}
+        by_team, qb_out_teams = {}, set()
         for _, r in cur.iterrows():
             by_team.setdefault(r["team"], []).append(f"{r['full_name']} ({r['position']} - {r['report_status']})")
-        return by_team
+            if str(r.get("position", "")).upper() == "QB" and r["report_status"] in ("Out", "Injured Reserve"):
+                qb_out_teams.add(r["team"])
+        return by_team, qb_out_teams
     except Exception:
-        return {}
+        return {}, set()
+
+def run_nfl_v2(start_date, end_date, qb_out_teams):
+    """45% season / 55% recent 3-wk EPA + 2.4 December HFA + -3.5 pt penalty if starting QB is OUT."""
+    odds_df = main.get_exchange_and_book_odds("americanfootball_nfl", "NFL", start_date, end_date)
+    if odds_df.empty:
+        return pd.DataFrame(), []
+    pbp = nfl.load_pbp([main.SEASON]).to_pandas()
+    pbp = pbp[(pbp['pass'] == 1) | (pbp['rush'] == 1)].dropna(subset=['epa', 'posteam', 'defteam'])
+    recent_pbp = pbp[pbp['week'] >= max(1, pbp['week'].max() - 3)]
+    off_epa = (0.45 * pbp.groupby('posteam')['epa'].mean() + 0.55 * recent_pbp.groupby('posteam')['epa'].mean()).to_dict()
+    def_epa = (0.45 * pbp.groupby('defteam')['epa'].mean() + 0.55 * recent_pbp.groupby('defteam')['epa'].mean()).to_dict()
+
+    teams_info = nfl.load_teams().to_pandas()
+    name_to_abbr = dict(zip(teams_info['team_name'], teams_info['team_abbr']))
+    name_to_abbr.update({"Washington Commanders": "WAS", "Los Angeles Rams": "LA", "Los Angeles Chargers": "LAC"})
+
+    projs, cands = [], []
+    for _, row in odds_df.iterrows():
+        h_abbr, a_abbr = name_to_abbr.get(row['Home']), name_to_abbr.get(row['Away'])
+        if not h_abbr or not a_abbr:
+            continue
+        h_net = off_epa.get(h_abbr, 0) - def_epa.get(h_abbr, 0)
+        a_net = off_epa.get(a_abbr, 0) - def_epa.get(a_abbr, 0)
+        qb_adj = (-3.5 if h_abbr in qb_out_teams else 0.0) + (3.5 if a_abbr in qb_out_teams else 0.0)
+        tot_adj = (-2.5 if h_abbr in qb_out_teams else 0.0) + (-2.5 if a_abbr in qb_out_teams else 0.0)
+
+        m_spread = round(-((h_net - a_net) * 55 + 2.4 + qb_adj), 1)
+        m_total = round(44.5 + (off_epa.get(h_abbr, 0) + off_epa.get(a_abbr, 0) + def_epa.get(h_abbr, 0) + def_epa.get(a_abbr, 0)) * 28 + tot_adj, 1)
+        p, c = main.evaluate_paper_opportunities(row, m_spread, m_total, row['Away'].split()[-1], row['Home'].split()[-1], main.SPREAD_EDGE_MIN, main.TOTAL_EDGE_MIN)
+        projs.append(p)
+        if row['Is_Today']:
+            cands.extend(c)
+    return pd.DataFrame(projs), cands
 
 def get_b2b_teams(sport_path):
     url = f"https://site.api.espn.com/apis/site/v2/sports/{sport_path}/scoreboard?dates={main.YESTERDAY_STR.replace('-', '')}"
@@ -178,9 +213,9 @@ def validate_bets_safe(top_cands, nfl_injuries):
 ledger_status = grade_pending_clean()
 print(ledger_status)
 
+nfl_inj, qb_out_teams = get_nfl_injury_data()
 fb_end = main.LOOKAHEAD_END_STR if main.IS_THURSDAY else main.TODAY_STR
-nfl_res = main.run_nfl(main.TODAY_STR, fb_end)
-nfl_df, nfl_cands = nfl_res if nfl_res is not None else (pd.DataFrame(), [])
+nfl_df, nfl_cands = run_nfl_v2(main.TODAY_STR, fb_end, qb_out_teams)
 cfb_df, cfb_cands = run_cfb_expanded(main.TODAY_STR, fb_end)
 
 if main.IS_THURSDAY:
@@ -216,7 +251,6 @@ else:
     if new_rows:
         pd.concat([log_df, pd.DataFrame(new_rows)], ignore_index=True).to_csv(main.LOG_FILE, index=False)
 
-    nfl_inj = get_nfl_official_injuries() if any(c["League"] == "NFL" for c in top_cands) else {}
     ai_notes = validate_bets_safe(top_cands, nfl_inj)
     bet_lines = [f"**{ledger_status}**"] + [f"{i}. [{c['League']}] {c['Summary']}" for i, c in enumerate(top_cands, 1)]
     send_compact_ntfy(f"Paper-Bets ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
