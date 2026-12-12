@@ -44,6 +44,11 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-10,NBA,Minnesota Timberwolves @ Sacramento Kings,ML,Minnesota Timberwolves,0.0,Novig,1.274,1.14,5.0,LOSS,106-109,-5.0
 2026-12-10,NHL,Washington Capitals @ Seattle Kraken,ML,Seattle Kraken,0.0,Novig,2.74,2.2,5.0,LOSS,6-3,-5.0
 2026-12-10,NHL,Minnesota Wild @ Columbus Blue Jackets,ML,Minnesota Wild,0.0,ProphetX,1.82,1.54,5.0,LOSS,4-7,-5.0
-2026-12-11,NHL,New York Islanders @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,ProphetX,1.274,1.22,5.0,PENDING,,0.0
-2026-12-11,NHL,New York Rangers @ Detroit Red Wings,ML,New York Rangers,0.0,ProphetX,2.2,2.08,5.0,PENDING,,0.0
-2026-12-11,NBA,San Antonio Spurs @ Boston Celtics,ML,Boston Celtics,0.0,ProphetX,2.17,2.12,5.0,PENDING,,0.0
+2026-12-11,NHL,New York Islanders @ Carolina Hurricanes,ML,Carolina Hurricanes,0.0,ProphetX,1.274,1.22,5.0,WIN,2-3,1.37
+2026-12-11,NHL,New York Rangers @ Detroit Red Wings,ML,New York Rangers,0.0,ProphetX,2.2,2.08,5.0,WIN,5-4,6.0
+2026-12-11,NBA,San Antonio Spurs @ Boston Celtics,ML,Boston Celtics,0.0,ProphetX,2.17,2.12,5.0,WIN,84-94,5.85
+2026-12-12,CFB,Army Black Knights @ Navy Midshipmen,TOTAL,OVER,39.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-12,NBA,Minnesota Timberwolves @ Phoenix Suns,ML,Minnesota Timberwolves,0.0,Novig,1.87,1.44,5.0,PENDING,,0.0
+2026-12-12,NBA,Milwaukee Bucks @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,US Book (Underdog Ref),1.303,1.15,5.0,PENDING,,0.0
+2026-12-12,NHL,Washington Capitals @ Colorado Avalanche,ML,Colorado Avalanche,0.0,Kalshi,1.787,1.51,5.0,PENDING,,0.0
+2026-12-12,NBA,Denver Nuggets @ Utah Jazz,ML,Utah Jazz,0.0,ProphetX,3.05,2.32,5.0,PENDING,,0.0
