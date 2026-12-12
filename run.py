@@ -72,6 +72,7 @@ def send_compact_ntfy(title, lines, tags="football", priority="default"):
         chunk_title = f"{title} ({idx}/{len(chunks)})" if len(chunks) > 1 else title
         headers = {"Title": chunk_title, "Tags": tags, "Priority": priority, "Markdown": "yes"}
         requests.post(url, data=chunk.encode("utf-8"), headers=headers, timeout=15)
+        time.sleep(1.5)
 
 def get_nfl_injury_data():
     """Returns (all_out_by_team, teams_with_qb_out) from nflverse via nflreadpy."""
@@ -251,7 +252,8 @@ else:
     if new_rows:
         pd.concat([log_df, pd.DataFrame(new_rows)], ignore_index=True).to_csv(main.LOG_FILE, index=False)
 
+    nfl_inj = get_nfl_injury_data()[0] if any(c["League"] == "NFL" for c in top_cands) else {}
     ai_notes = validate_bets_safe(top_cands, nfl_inj)
     bet_lines = [f"**{ledger_status}**"] + [f"{i}. [{c['League']}] {c['Summary']}" for i, c in enumerate(top_cands, 1)]
     send_compact_ntfy(f"Paper-Bets ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
-    send_compact_ntfy(f"Injury/News Check ({main.TODAY_STR})", ai_notes.splitlines(), tags="rotating_light")
+    send_compact_ntfy(f"Injury/News Check ({main.TODAY_STR})", ai_notes.splitlines(), tags="rotating_light", priority="high")
