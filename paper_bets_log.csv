@@ -52,8 +52,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-12,NBA,Milwaukee Bucks @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,US Book (Underdog Ref),1.303,1.15,5.0,WIN,103-136,1.51
 2026-12-12,NHL,Washington Capitals @ Colorado Avalanche,ML,Colorado Avalanche,0.0,Kalshi,1.787,1.51,5.0,LOSS,2-0,-5.0
 2026-12-12,NBA,Denver Nuggets @ Utah Jazz,ML,Utah Jazz,0.0,ProphetX,3.05,2.32,5.0,LOSS,137-123,-5.0
-2026-12-13,NFL,Atlanta Falcons @ Cleveland Browns,ML,Cleveland Browns,0.0,Kalshi,1.613,1.23,5.0,PENDING,,0.0
-2026-12-13,NFL,Kansas City Chiefs @ Cincinnati Bengals,ML,Kansas City Chiefs,0.0,Novig,1.8,1.48,5.0,PENDING,,0.0
-2026-12-13,NFL,New Orleans Saints @ Carolina Panthers,SPREAD,Carolina Panthers,-5.5,Kalshi,1.926,1.87,5.0,PENDING,,0.0
-2026-12-13,NFL,Buffalo Bills @ Green Bay Packers,TOTAL,UNDER,51.5,Kalshi,1.962,1.87,5.0,PENDING,,0.0
-2026-12-13,NHL,Tampa Bay Lightning @ St Louis Blues,ML,St Louis Blues,0.0,Kalshi,2.17,1.76,5.0,PENDING,,0.0
+2026-12-13,NFL,Atlanta Falcons @ Cleveland Browns,ML,Cleveland Browns,0.0,Kalshi,1.613,1.23,5.0,WIN,13-27,3.06
+2026-12-13,NFL,Kansas City Chiefs @ Cincinnati Bengals,ML,Kansas City Chiefs,0.0,Novig,1.8,1.48,5.0,LOSS,20-30,-5.0
+2026-12-13,NFL,New Orleans Saints @ Carolina Panthers,SPREAD,Carolina Panthers,-5.5,Kalshi,1.926,1.87,5.0,WIN,35-52,4.63
+2026-12-13,NFL,Buffalo Bills @ Green Bay Packers,TOTAL,UNDER,51.5,Kalshi,1.962,1.87,5.0,LOSS,40-37,-5.0
+2026-12-13,NHL,Tampa Bay Lightning @ St Louis Blues,ML,St Louis Blues,0.0,Kalshi,2.17,1.76,5.0,LOSS,7-2,-5.0
+2026-12-14,NBA,Golden State Warriors @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,Kalshi,2.0,1.41,5.0,PENDING,,0.0
+2026-12-14,NBA,New Orleans Pelicans @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.398,1.18,5.0,PENDING,,0.0
+2026-12-14,NBA,Minnesota Timberwolves @ Utah Jazz,ML,Minnesota Timberwolves,0.0,Novig,1.562,1.32,5.0,PENDING,,0.0
+2026-12-14,NFL,Pittsburgh Steelers @ Jacksonville Jaguars,ML,Pittsburgh Steelers,0.0,ProphetX,3.45,2.45,5.0,PENDING,,0.0
+2026-12-14,NBA,Brooklyn Nets @ Detroit Pistons,TOTAL,OVER,213.5,Kalshi,2.08,1.87,5.0,PENDING,,0.0
