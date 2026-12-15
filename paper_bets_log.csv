@@ -57,8 +57,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-13,NFL,New Orleans Saints @ Carolina Panthers,SPREAD,Carolina Panthers,-5.5,Kalshi,1.926,1.87,5.0,WIN,35-52,4.63
 2026-12-13,NFL,Buffalo Bills @ Green Bay Packers,TOTAL,UNDER,51.5,Kalshi,1.962,1.87,5.0,LOSS,40-37,-5.0
 2026-12-13,NHL,Tampa Bay Lightning @ St Louis Blues,ML,St Louis Blues,0.0,Kalshi,2.17,1.76,5.0,LOSS,7-2,-5.0
-2026-12-14,NBA,Golden State Warriors @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,Kalshi,2.0,1.41,5.0,PENDING,,0.0
-2026-12-14,NBA,New Orleans Pelicans @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.398,1.18,5.0,PENDING,,0.0
-2026-12-14,NBA,Minnesota Timberwolves @ Utah Jazz,ML,Minnesota Timberwolves,0.0,Novig,1.562,1.32,5.0,PENDING,,0.0
-2026-12-14,NFL,Pittsburgh Steelers @ Jacksonville Jaguars,ML,Pittsburgh Steelers,0.0,ProphetX,3.45,2.45,5.0,PENDING,,0.0
-2026-12-14,NBA,Brooklyn Nets @ Detroit Pistons,TOTAL,OVER,213.5,Kalshi,2.08,1.87,5.0,PENDING,,0.0
+2026-12-14,NBA,Golden State Warriors @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,Kalshi,2.0,1.41,5.0,WIN,129-135,5.0
+2026-12-14,NBA,New Orleans Pelicans @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.398,1.18,5.0,WIN,103-111,1.99
+2026-12-14,NBA,Minnesota Timberwolves @ Utah Jazz,ML,Minnesota Timberwolves,0.0,Novig,1.562,1.32,5.0,WIN,119-115,2.81
+2026-12-14,NFL,Pittsburgh Steelers @ Jacksonville Jaguars,ML,Pittsburgh Steelers,0.0,ProphetX,3.45,2.45,5.0,LOSS,9-27,-5.0
+2026-12-14,NBA,Brooklyn Nets @ Detroit Pistons,TOTAL,OVER,213.5,Kalshi,2.08,1.87,5.0,WIN,108-106,5.4
+2026-12-15,NBA,Denver Nuggets @ Portland Trail Blazers,ML,Portland Trail Blazers,0.0,Kalshi,2.17,1.54,5.0,PENDING,,0.0
+2026-12-15,CFB,Kennesaw State Owls @ Tulsa Golden Hurricane,SPREAD,Tulsa Golden Hurricane,-4.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-15,NHL,Toronto Maple Leafs @ Minnesota Wild,ML,Minnesota Wild,0.0,Kalshi,1.588,1.37,5.0,PENDING,,0.0
+2026-12-15,NBA,San Antonio Spurs @ Cleveland Cavaliers,ML,San Antonio Spurs,0.0,Novig,1.562,1.35,5.0,PENDING,,0.0
+2026-12-15,NHL,Florida Panthers @ Boston Bruins,ML,Boston Bruins,0.0,ProphetX,2.12,1.79,5.0,PENDING,,0.0
