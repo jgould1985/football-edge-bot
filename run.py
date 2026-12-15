@@ -8,13 +8,31 @@ import nflreadpy as nfl
 import main
 from cfb_filter import run_cfb_expanded
 
-MAX_MULTIPLIER = 3.50  # Cap at +250 odds to eliminate tail-illusion lottery tickets
+MAX_MULTIPLIER = 2.40     # Cap at +140 odds (27W-19L / 58.7% sweet spot)
+NFL_ML_ENABLED = False    # Restrict NFL automation to Spreads & Totals only
 
 def clean_team_str(name):
     return re.sub(r'\.', '', str(name)).strip().lower()
 
+def fetch_cfb_scores_all(d_clean):
+    """Fetches all FBS/bowl scores via groups=80 so neutral-site games like Army-Navy grade cleanly."""
+    url = f"https://site.api.espn.com/apis/site/v2/sports/football/college-football/scoreboard?dates={d_clean}&groups=80&limit=500"
+    scores = {}
+    try:
+        for ev in requests.get(url, timeout=12).json().get("events", []):
+            comp = ev["competitions"][0]
+            if not comp["status"]["type"].get("completed", False):
+                continue
+            teams = comp["competitors"]
+            away = next(t for t in teams if t["homeAway"] == "away")
+            home = next(t for t in teams if t["homeAway"] == "home")
+            scores[(away["team"]["displayName"], home["team"]["displayName"])] = (float(away["score"]), float(home["score"]))
+    except Exception:
+        pass
+    return scores
+
 def grade_pending_clean():
-    """Upgraded auto-grader that normalizes punctuation (e.g. St. Louis vs St Louis)."""
+    """Upgraded auto-grader with punctuation normalization and full FBS/bowl CFB score lookup."""
     df = pd.read_csv(main.LOG_FILE)
     df["Status"] = df["Status"].astype(object)
     df["Final_Score"] = df["Final_Score"].fillna("").astype(object)
@@ -26,7 +44,7 @@ def grade_pending_clean():
     for d in df[df["Status"] == "PENDING"]["Date"].unique():
         d_clean = str(d).replace("-", "")
         for lg, path in sport_paths.items():
-            raw_scores = main.fetch_completed_scores(path, d_clean)
+            raw_scores = fetch_cfb_scores_all(d_clean) if lg == "CFB" else main.fetch_completed_scores(path, d_clean)
             score_lookup[(lg, str(d))] = {(clean_team_str(a), clean_team_str(h)): sc for (a, h), sc in raw_scores.items()}
 
     for idx, row in df[df["Status"] == "PENDING"].iterrows():
@@ -192,7 +210,7 @@ def validate_bets_safe(top_cands, nfl_injuries):
         bundle += f"{i}. [{c['League']}] {c['Matchup']} -> {c['Summary']}{inj_note}\n{hl}\n\n"
 
     prompt = (
-        "Review these paper-bets against live headlines and official injury lists. "
+        "Review these plays against live headlines and official injury lists. "
         "CRITICAL: Never assume an injured/IR player is returning unless a headline explicitly confirms they are active. "
         "If a starting QB/goalie/star is OUT, always issue a **FADE WARNING**. "
         "Output 1 ultra-short bullet per game with **STRONG LOG** or **FADE WARNING** + key reason:\n\n" + bundle
@@ -230,11 +248,13 @@ all_cands = []
 for c in raw_cands:
     if c["Best_Multiplier"] > MAX_MULTIPLIER:
         continue
+    if c["League"] == "NFL" and c["Bet_Type"] == "ML" and not NFL_ML_ENABLED:
+        continue
     c["Rank_Score"] = round(c["Edge_Metric"] * (0.75 if c["Bet_Type"] == "ML" else 1.15), 2)
     all_cands.append(c)
 
 if not all_cands:
-    print(f"No +EV paper-bet edges met thresholds today ({main.TODAY_STR}).")
+    print(f"No +EV edges met v3 thresholds today ({main.TODAY_STR}).")
 else:
     top_cands = sorted(all_cands, key=lambda x: x["Rank_Score"], reverse=True)[:main.MAX_DAILY_PAPER_BETS]
     log_df = pd.read_csv(main.LOG_FILE)
@@ -252,8 +272,10 @@ else:
     if new_rows:
         pd.concat([log_df, pd.DataFrame(new_rows)], ignore_index=True).to_csv(main.LOG_FILE, index=False)
 
-    nfl_inj = get_nfl_injury_data()[0] if any(c["League"] == "NFL" for c in top_cands) else {}
     ai_notes = validate_bets_safe(top_cands, nfl_inj)
-    bet_lines = [f"**{ledger_status}**"] + [f"{i}. [{c['League']}] {c['Summary']}" for i, c in enumerate(top_cands, 1)]
-    send_compact_ntfy(f"Paper-Bets ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
+    bet_lines = [f"**{ledger_status}**"]
+    for i, c in enumerate(top_cands, 1):
+        mode_tag = "[LIVE $5]" if c["League"] == "NBA" else "[PAPER]"
+        bet_lines.append(f"{i}. **{mode_tag}** [{c['League']}] {c['Summary']}")
+    send_compact_ntfy(f"v3 Picks ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
     send_compact_ntfy(f"Injury/News Check ({main.TODAY_STR})", ai_notes.splitlines(), tags="rotating_light", priority="high")
