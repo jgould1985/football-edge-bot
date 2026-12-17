@@ -67,8 +67,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-15,NHL,Toronto Maple Leafs @ Minnesota Wild,ML,Minnesota Wild,0.0,Kalshi,1.588,1.37,5.0,WIN,2-3,2.94
 2026-12-15,NBA,San Antonio Spurs @ Cleveland Cavaliers,ML,San Antonio Spurs,0.0,Novig,1.562,1.35,5.0,WIN,117-113,2.81
 2026-12-15,NHL,Florida Panthers @ Boston Bruins,ML,Boston Bruins,0.0,ProphetX,2.12,1.79,5.0,WIN,3-4,5.6
-2026-12-16,NBA,Miami Heat @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,Novig,2.17,1.51,5.0,PENDING,,0.0
-2026-12-16,NBA,Cleveland Cavaliers @ Orlando Magic,ML,Orlando Magic,0.0,Novig,1.654,1.41,5.0,PENDING,,0.0
-2026-12-16,NBA,San Antonio Spurs @ Toronto Raptors,ML,San Antonio Spurs,0.0,Kalshi,2.08,1.77,5.0,PENDING,,0.0
-2026-12-16,NBA,Phoenix Suns @ Detroit Pistons,ML,Detroit Pistons,0.0,Kalshi,1.562,1.42,5.0,PENDING,,0.0
-2026-12-16,NHL,Vancouver Canucks @ Anaheim Ducks,ML,Anaheim Ducks,0.0,Novig,1.418,1.31,5.0,PENDING,,0.0
+2026-12-16,NBA,Miami Heat @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,Novig,2.17,1.51,5.0,WIN,106-113,5.85
+2026-12-16,NBA,Cleveland Cavaliers @ Orlando Magic,ML,Orlando Magic,0.0,Novig,1.654,1.41,5.0,LOSS,130-112,-5.0
+2026-12-16,NBA,San Antonio Spurs @ Toronto Raptors,ML,San Antonio Spurs,0.0,Kalshi,2.08,1.77,5.0,WIN,106-93,5.4
+2026-12-16,NBA,Phoenix Suns @ Detroit Pistons,ML,Detroit Pistons,0.0,Kalshi,1.562,1.42,5.0,LOSS,120-108,-5.0
+2026-12-16,NHL,Vancouver Canucks @ Anaheim Ducks,ML,Anaheim Ducks,0.0,Novig,1.418,1.31,5.0,WIN,2-4,2.09
+2026-12-17,NHL,Toronto Maple Leafs @ New Jersey Devils,ML,New Jersey Devils,0.0,Novig,1.503,1.3,5.0,PENDING,,0.0
+2026-12-17,NFL,San Francisco 49ers @ Los Angeles Chargers,SPREAD,San Francisco 49ers,-10.5,Novig,2.02,1.87,5.0,PENDING,,0.0
+2026-12-17,NHL,Dallas Stars @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Kalshi,2.04,1.76,5.0,PENDING,,0.0
+2026-12-17,NHL,Carolina Hurricanes @ Utah Mammoth,ML,Carolina Hurricanes,0.0,Kalshi,1.515,1.39,5.0,PENDING,,0.0
+2026-12-17,NHL,St Louis Blues @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,1.82,1.69,5.0,PENDING,,0.0
