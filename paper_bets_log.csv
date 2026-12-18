@@ -72,8 +72,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-16,NBA,San Antonio Spurs @ Toronto Raptors,ML,San Antonio Spurs,0.0,Kalshi,2.08,1.77,5.0,WIN,106-93,5.4
 2026-12-16,NBA,Phoenix Suns @ Detroit Pistons,ML,Detroit Pistons,0.0,Kalshi,1.562,1.42,5.0,LOSS,120-108,-5.0
 2026-12-16,NHL,Vancouver Canucks @ Anaheim Ducks,ML,Anaheim Ducks,0.0,Novig,1.418,1.31,5.0,WIN,2-4,2.09
-2026-12-17,NHL,Toronto Maple Leafs @ New Jersey Devils,ML,New Jersey Devils,0.0,Novig,1.503,1.3,5.0,PENDING,,0.0
-2026-12-17,NFL,San Francisco 49ers @ Los Angeles Chargers,SPREAD,San Francisco 49ers,-10.5,Novig,2.02,1.87,5.0,PENDING,,0.0
-2026-12-17,NHL,Dallas Stars @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Kalshi,2.04,1.76,5.0,PENDING,,0.0
-2026-12-17,NHL,Carolina Hurricanes @ Utah Mammoth,ML,Carolina Hurricanes,0.0,Kalshi,1.515,1.39,5.0,PENDING,,0.0
-2026-12-17,NHL,St Louis Blues @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,1.82,1.69,5.0,PENDING,,0.0
+2026-12-17,NHL,Toronto Maple Leafs @ New Jersey Devils,ML,New Jersey Devils,0.0,Novig,1.503,1.3,5.0,WIN,1-2,2.51
+2026-12-17,NFL,San Francisco 49ers @ Los Angeles Chargers,SPREAD,San Francisco 49ers,-10.5,Novig,2.02,1.87,5.0,LOSS,31-21,-5.0
+2026-12-17,NHL,Dallas Stars @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Kalshi,2.04,1.76,5.0,WIN,1-5,5.2
+2026-12-17,NHL,Carolina Hurricanes @ Utah Mammoth,ML,Carolina Hurricanes,0.0,Kalshi,1.515,1.39,5.0,LOSS,0-1,-5.0
+2026-12-17,NHL,St Louis Blues @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,1.82,1.69,5.0,LOSS,5-3,-5.0
+2026-12-18,NBA,Cleveland Cavaliers @ Detroit Pistons,ML,Detroit Pistons,0.0,Novig,2.0,1.43,5.0,PENDING,,0.0
+2026-12-18,CFB,Cincinnati Bearcats @ Alabama Crimson Tide,SPREAD,Alabama Crimson Tide,-16.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-18,NBA,Orlando Magic @ Brooklyn Nets,TOTAL,OVER,213.5,Novig,2.04,1.87,5.0,PENDING,,0.0
+2026-12-18,CFB,UConn Huskies @ Florida Atlantic Owls,ML,Florida Atlantic Owls,0.0,Kalshi,2.04,1.69,5.0,PENDING,,0.0
+2026-12-18,NBA,Los Angeles Lakers @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,Novig,1.787,1.62,5.0,PENDING,,0.0
