@@ -13,6 +13,9 @@ SALARY_CAP = 200
 
 
 def fetch_yahoo_pool() -> pd.DataFrame:
+    collected_rows = []
+    headers_list = None
+
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True)
         context = browser.new_context(
@@ -20,7 +23,8 @@ def fetch_yahoo_pool() -> pd.DataFrame:
                 "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                 "AppleWebKit/537.36 (KHTML, like Gecko) "
                 "Chrome/131.0.0.0 Safari/537.36"
-            )
+            ),
+            viewport={"width": 1440, "height": 1200},
         )
         page = context.new_page()
         page.goto(URL, wait_until="domcontentloaded", timeout=30000)
@@ -28,28 +32,59 @@ def fetch_yahoo_pool() -> pd.DataFrame:
         # Wait for Cloudflare/JS to clear and the optimizer table to appear
         page.wait_for_selector("table", timeout=25000)
         page.wait_for_timeout(4000)
-        html = page.content()
+
+        # Helper to scrape whatever rows are currently rendered in the table
+        def grab_visible_table():
+            nonlocal headers_list
+            html = page.content()
+            try:
+                tables = pd.read_html(io.StringIO(html))
+            except Exception:
+                return
+            best_t = None
+            best_len = 0
+            for t in tables:
+                cols = [str(c).strip().upper() for c in t.columns]
+                if any("PLAYER" in c for c in cols) and any("SAL" in c for c in cols):
+                    if len(t) > best_len:
+                        best_len = len(t)
+                        best_t = t.copy()
+                        best_t.columns = cols
+            if best_t is not None:
+                headers_list = list(best_t.columns)
+                collected_rows.append(best_t)
+
+        # 1. Grab the initial view ("ALL")
+        grab_visible_table()
+
+        # 2. Click each position tab so virtual scrolling loads every position
+        for pos_label in ["QB", "RB", "WR", "TE", "DEF", "D", "DST"]:
+            try:
+                # Look for filter buttons/tabs matching the exact position text
+                tab = page.locator(f"button:text-is('{pos_label}'), a:text-is('{pos_label}'), div[role='tab']:text-is('{pos_label}'), label:text-is('{pos_label}')").first
+                if tab.count() > 0 and tab.is_visible():
+                    tab.click(timeout=2000)
+                    page.wait_for_timeout(1200)
+                    grab_visible_table()
+            except Exception:
+                continue
+
+        # 3. Also scroll the main table area down in chunks to catch deeper rows
+        try:
+            page.locator("table").first.hover()
+            for _ in range(15):
+                page.mouse.wheel(0, 800)
+                page.wait_for_timeout(400)
+                grab_visible_table()
+        except Exception:
+            pass
+
         browser.close()
 
-    tables = pd.read_html(io.StringIO(html))
-    if not tables:
-        raise ValueError("No tables found after Playwright render.")
+    if not collected_rows:
+        raise ValueError("No player pool rows found after Playwright render.")
 
-    # Pick the largest table containing PLAYER and SAL columns
-    df = None
-    best_len = 0
-    for t in tables:
-        cols = [str(c).strip().upper() for c in t.columns]
-        has_player = any("PLAYER" in c for c in cols)
-        has_sal = any("SAL" in c for c in cols)
-        if has_player and has_sal and len(t) > best_len:
-            best_len = len(t)
-            df = t.copy()
-            df.columns = cols
-
-    if df is None:
-        all_cols = [[str(c).strip() for c in t.columns] for t in tables]
-        raise ValueError(f"Could not find player pool table. Found {len(tables)} tables with columns: {all_cols}")
+    df = pd.concat(collected_rows, ignore_index=True)
 
     # Clean injury status from PLAYER column (e.g., "Joe Burrow QUE", "Player OUT")
     def parse_status(val):
@@ -62,6 +97,9 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     parsed = df["PLAYER"].apply(parse_status)
     df["NAME"] = [p[0] for p in parsed]
     df["STATUS"] = [p[1] for p in parsed]
+
+    # Deduplicate players collected across tabs/scrolls
+    df = df.drop_duplicates(subset=["NAME", "TEAM"]).copy()
 
     # Drop ruled-out players
     df = df[~df["STATUS"].isin(["OUT", "IR", "DOU", "SUS"])].copy()
@@ -82,7 +120,7 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     )
 
     df = df.dropna(subset=["SAL", "PROJ"])
-    print(f"Loaded {len(df)} players | Positions: {df['POS'].value_counts().to_dict()}")
+    print(f"Loaded {len(df)} unique players | Positions: {df['POS'].value_counts().to_dict()}")
     return df.reset_index(drop=True)
 
 
