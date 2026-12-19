@@ -1,0 +1,24 @@
+name: Yahoo DFS Lineup Optimizer
+
+on:
+  schedule:
+    # 15:00 UTC = 9:00 AM CST (Thu & Sat)
+    - cron: '0 15 * * 4,6'
+    # 16:30 UTC = 10:30 AM CST (Sun - post-inactives)
+    - cron: '30 16 * * 0'
+  workflow_dispatch: # Lets you trigger a manual test run anytime
+
+jobs:
+  optimize:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 lxml pandas pulp
+      - name: Run Yahoo DFS optimizer
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: python dfs_yahoo.py
