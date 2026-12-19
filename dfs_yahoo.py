@@ -27,7 +27,7 @@ def fetch_yahoo_pool() -> pd.DataFrame:
 
         # Wait for Cloudflare/JS to clear and the optimizer table to appear
         page.wait_for_selector("table", timeout=25000)
-        page.wait_for_timeout(3000)
+        page.wait_for_timeout(4000)
         html = page.content()
         browser.close()
 
@@ -35,8 +35,42 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     if not tables:
         raise ValueError("No tables found after Playwright render.")
 
-    df = tables[0].copy()
-    df.columns = [str(c).strip().upper() for c in df.columns]
+    # Pick the largest table that actually looks like the player pool
+    df = None
+    best_len = 0
+    for t in tables:
+        cols = [str(c).strip().upper() for c in t.columns]
+        has_player = any("PLAYER" in c for c in cols)
+        has_sal = any("SAL" in c for c in cols)
+        if has_player and has_sal and len(t) > best_len:
+            best_len = len(t)
+            df = t.copy()
+            df.columns = cols
+
+    if df is None:
+        all_cols = [[str(c).strip() for c in t.columns] for t in tables]
+        raise ValueError(f"Could not find player pool table. Found {len(tables)} tables with columns: {all_cols}")
+
+    # Log raw columns and sample for easy debugging in GitHub Actions
+    print(f"Selected table: {len(df)} rows | Columns: {list(df.columns)}")
+    print(df.head(3).to_string())
+
+    # Rename any slightly different column names if needed
+    rename_map = {}
+    for c in df.columns:
+        if "PLAYER" in c and c != "PLAYER":
+            rename_map[c] = "PLAYER"
+        elif "SAL" in c and c != "SAL":
+            rename_map[c] = "SAL"
+        elif "VAL" in c and c != "VAL":
+            rename_map[c] = "VAL"
+        elif "POS" in c and c != "POS":
+            rename_map[c] = "POS"
+        elif "TEAM" in c and c != "TEAM":
+            rename_map[c] = "TEAM"
+        elif "OPP" in c and c != "OPP":
+            rename_map[c] = "OPP"
+    df = df.rename(columns=rename_map)
 
     # Clean injury status from PLAYER column (e.g., "Joe Burrow QUE", "Player OUT")
     def parse_status(val):
@@ -56,13 +90,27 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     # Clean salary & compute implied projected points from VAL (Points per $1,000)
     df["SAL"] = df["SAL"].astype(str).str.replace("$", "", regex=False).str.replace(",", "", regex=False)
     df["SAL"] = pd.to_numeric(df["SAL"], errors="coerce")
-    df["VAL"] = pd.to_numeric(df["VAL"], errors="coerce")
-    df["PROJ"] = (df["VAL"] * df["SAL"]) / 1000.0
+
+    if "PROJ" in df.columns or "PTS" in df.columns or "FPTS" in df.columns:
+        proj_col = next(c for c in ["PROJ", "PTS", "FPTS"] if c in df.columns)
+        df["PROJ"] = pd.to_numeric(df[proj_col], errors="coerce")
+    elif "VAL" in df.columns:
+        df["VAL"] = pd.to_numeric(df["VAL"], errors="coerce")
+        df["PROJ"] = (df["VAL"] * df["SAL"]) / 1000.0
+    else:
+        raise ValueError(f"No PROJ/PTS/VAL column found. Columns: {list(df.columns)}")
 
     # Normalize Defense position label
-    df["POS"] = df["POS"].astype(str).str.strip().str.upper().replace({"DST": "DEF", "D/ST": "DEF"})
+    df["POS"] = (
+        df["POS"]
+        .astype(str)
+        .str.strip()
+        .str.upper()
+        .replace({"DST": "DEF", "D/ST": "DEF", "D": "DEF", "TEAM": "DEF"})
+    )
 
     df = df.dropna(subset=["SAL", "PROJ"])
+    print("Position counts after cleaning:\n", df["POS"].value_counts().to_dict())
     return df.reset_index(drop=True)
 
 
@@ -90,7 +138,10 @@ def solve_lineup(df: pd.DataFrame):
 
     status = prob.solve(pulp.PULP_CBC_CMD(msg=0))
     if pulp.LpStatus[status] != "Optimal":
-        raise RuntimeError(f"Optimization failed: {pulp.LpStatus[status]}")
+        raise RuntimeError(
+            f"Optimization failed: {pulp.LpStatus[status]} | "
+            f"Pool size: {len(df)} | Positions: {df['POS'].value_counts().to_dict()}"
+        )
 
     chosen = df[[pulp.value(x[i]) == 1 for i in players]].copy()
     pos_order = {"QB": 0, "RB": 1, "WR": 2, "TE": 3, "DEF": 4}
@@ -120,8 +171,10 @@ def main():
     lines = [f"Total Salary: ${total_sal}/{SALARY_CAP} | Proj: {total_proj:.1f} pts", ""]
     for _, row in lineup.iterrows():
         flag = f" [{row['STATUS']}]" if row["STATUS"] != "HEALTHY" else ""
+        team = row.get("TEAM", "")
+        opp = row.get("OPP", "")
         lines.append(
-            f"{row['POS']:3} | {row['NAME']}{flag} ({row['TEAM']} {row['OPP']}) "
+            f"{row['POS']:3} | {row['NAME']}{flag} ({team} {opp}) "
             f"- ${int(row['SAL'])} | {row['PROJ']:.1f} pts"
         )
 
