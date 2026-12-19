@@ -35,7 +35,7 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     if not tables:
         raise ValueError("No tables found after Playwright render.")
 
-    # Pick the largest table that actually looks like the player pool
+    # Pick the largest table containing PLAYER and SAL columns
     df = None
     best_len = 0
     for t in tables:
@@ -50,27 +50,6 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     if df is None:
         all_cols = [[str(c).strip() for c in t.columns] for t in tables]
         raise ValueError(f"Could not find player pool table. Found {len(tables)} tables with columns: {all_cols}")
-
-    # Log raw columns and sample for easy debugging in GitHub Actions
-    print(f"Selected table: {len(df)} rows | Columns: {list(df.columns)}")
-    print(df.head(3).to_string())
-
-    # Rename any slightly different column names if needed
-    rename_map = {}
-    for c in df.columns:
-        if "PLAYER" in c and c != "PLAYER":
-            rename_map[c] = "PLAYER"
-        elif "SAL" in c and c != "SAL":
-            rename_map[c] = "SAL"
-        elif "VAL" in c and c != "VAL":
-            rename_map[c] = "VAL"
-        elif "POS" in c and c != "POS":
-            rename_map[c] = "POS"
-        elif "TEAM" in c and c != "TEAM":
-            rename_map[c] = "TEAM"
-        elif "OPP" in c and c != "OPP":
-            rename_map[c] = "OPP"
-    df = df.rename(columns=rename_map)
 
     # Clean injury status from PLAYER column (e.g., "Joe Burrow QUE", "Player OUT")
     def parse_status(val):
@@ -87,18 +66,11 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     # Drop ruled-out players
     df = df[~df["STATUS"].isin(["OUT", "IR", "DOU", "SUS"])].copy()
 
-    # Clean salary & compute implied projected points from VAL (Points per $1,000)
+    # Clean salary & compute projected points from VAL (Points per $1,000)
     df["SAL"] = df["SAL"].astype(str).str.replace("$", "", regex=False).str.replace(",", "", regex=False)
     df["SAL"] = pd.to_numeric(df["SAL"], errors="coerce")
-
-    if "PROJ" in df.columns or "PTS" in df.columns or "FPTS" in df.columns:
-        proj_col = next(c for c in ["PROJ", "PTS", "FPTS"] if c in df.columns)
-        df["PROJ"] = pd.to_numeric(df[proj_col], errors="coerce")
-    elif "VAL" in df.columns:
-        df["VAL"] = pd.to_numeric(df["VAL"], errors="coerce")
-        df["PROJ"] = (df["VAL"] * df["SAL"]) / 1000.0
-    else:
-        raise ValueError(f"No PROJ/PTS/VAL column found. Columns: {list(df.columns)}")
+    df["VAL"] = pd.to_numeric(df["VAL"], errors="coerce")
+    df["PROJ"] = (df["VAL"] * df["SAL"]) / 1000.0
 
     # Normalize Defense position label
     df["POS"] = (
@@ -110,7 +82,7 @@ def fetch_yahoo_pool() -> pd.DataFrame:
     )
 
     df = df.dropna(subset=["SAL", "PROJ"])
-    print("Position counts after cleaning:\n", df["POS"].value_counts().to_dict())
+    print(f"Loaded {len(df)} players | Positions: {df['POS'].value_counts().to_dict()}")
     return df.reset_index(drop=True)
 
 
