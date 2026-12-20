@@ -82,8 +82,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-18,NBA,Orlando Magic @ Brooklyn Nets,TOTAL,OVER,213.5,Novig,2.04,1.87,5.0,LOSS,101-97,-5.0
 2026-12-18,CFB,UConn Huskies @ Florida Atlantic Owls,ML,Florida Atlantic Owls,0.0,Kalshi,2.04,1.69,5.0,LOSS,42-17,-5.0
 2026-12-18,NBA,Los Angeles Lakers @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,Novig,1.787,1.62,5.0,LOSS,131-116,-5.0
-2026-12-19,NHL,Utah Mammoth @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Novig,1.901,1.52,5.0,PENDING,,0.0
-2026-12-19,NFL,Seattle Seahawks @ Philadelphia Eagles,TOTAL,OVER,39.5,Kalshi,2.0,1.87,5.0,PENDING,,0.0
-2026-12-19,CFB,Iowa Hawkeyes @ Tennessee Volunteers,TOTAL,OVER,37.5,Novig,2.11,1.87,5.0,PENDING,,0.0
-2026-12-19,NBA,Chicago Bulls @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Kalshi,1.469,1.35,5.0,PENDING,,0.0
-2026-12-19,NBA,Orlando Magic @ Atlanta Hawks,ML,Atlanta Hawks,0.0,ProphetX,1.61,1.49,5.0,PENDING,,0.0
+2026-12-19,NHL,Utah Mammoth @ Edmonton Oilers,ML,Edmonton Oilers,0.0,Novig,1.901,1.52,5.0,WIN,2-3,4.5
+2026-12-19,NFL,Seattle Seahawks @ Philadelphia Eagles,TOTAL,OVER,39.5,Kalshi,2.0,1.87,5.0,WIN,25-17,5.0
+2026-12-19,CFB,Iowa Hawkeyes @ Tennessee Volunteers,TOTAL,OVER,37.5,Novig,2.11,1.87,5.0,WIN,25-24,5.55
+2026-12-19,NBA,Chicago Bulls @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Kalshi,1.469,1.35,5.0,WIN,107-128,2.35
+2026-12-19,NBA,Orlando Magic @ Atlanta Hawks,ML,Atlanta Hawks,0.0,ProphetX,1.61,1.49,5.0,WIN,91-99,3.05
+2026-12-20,NFL,New Orleans Saints @ Tampa Bay Buccaneers,SPREAD,Tampa Bay Buccaneers,-6.5,Novig,1.98,1.87,5.0,PENDING,,0.0
+2026-12-20,NBA,Phoenix Suns @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,ProphetX,1.581,1.38,5.0,PENDING,,0.0
+2026-12-20,NHL,Philadelphia Flyers @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,2.04,1.76,5.0,PENDING,,0.0
+2026-12-20,NBA,Utah Jazz @ Cleveland Cavaliers,TOTAL,UNDER,237.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-20,NFL,Dallas Cowboys @ Los Angeles Rams,SPREAD,Los Angeles Rams,-3.5,Kalshi,1.962,1.87,5.0,PENDING,,0.0
