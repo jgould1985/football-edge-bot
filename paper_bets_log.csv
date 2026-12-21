@@ -87,8 +87,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-19,CFB,Iowa Hawkeyes @ Tennessee Volunteers,TOTAL,OVER,37.5,Novig,2.11,1.87,5.0,WIN,25-24,5.55
 2026-12-19,NBA,Chicago Bulls @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Kalshi,1.469,1.35,5.0,WIN,107-128,2.35
 2026-12-19,NBA,Orlando Magic @ Atlanta Hawks,ML,Atlanta Hawks,0.0,ProphetX,1.61,1.49,5.0,WIN,91-99,3.05
-2026-12-20,NFL,New Orleans Saints @ Tampa Bay Buccaneers,SPREAD,Tampa Bay Buccaneers,-6.5,Novig,1.98,1.87,5.0,PENDING,,0.0
-2026-12-20,NBA,Phoenix Suns @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,ProphetX,1.581,1.38,5.0,PENDING,,0.0
-2026-12-20,NHL,Philadelphia Flyers @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,2.04,1.76,5.0,PENDING,,0.0
-2026-12-20,NBA,Utah Jazz @ Cleveland Cavaliers,TOTAL,UNDER,237.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
-2026-12-20,NFL,Dallas Cowboys @ Los Angeles Rams,SPREAD,Los Angeles Rams,-3.5,Kalshi,1.962,1.87,5.0,PENDING,,0.0
+2026-12-20,NFL,New Orleans Saints @ Tampa Bay Buccaneers,SPREAD,Tampa Bay Buccaneers,-6.5,Novig,1.98,1.87,5.0,LOSS,32-20,-5.0
+2026-12-20,NBA,Phoenix Suns @ Memphis Grizzlies,ML,Memphis Grizzlies,0.0,ProphetX,1.581,1.38,5.0,LOSS,105-96,-5.0
+2026-12-20,NHL,Philadelphia Flyers @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,2.04,1.76,5.0,LOSS,4-1,-5.0
+2026-12-20,NBA,Utah Jazz @ Cleveland Cavaliers,TOTAL,UNDER,237.5,Kalshi,2.04,1.87,5.0,WIN,115-119,5.2
+2026-12-20,NFL,Dallas Cowboys @ Los Angeles Rams,SPREAD,Los Angeles Rams,-3.5,Kalshi,1.962,1.87,5.0,WIN,23-30,4.81
+2026-12-21,NBA,New York Knicks @ Cleveland Cavaliers,ML,New York Knicks,0.0,Novig,2.11,1.65,5.0,PENDING,,0.0
+2026-12-21,NBA,Memphis Grizzlies @ New Orleans Pelicans,ML,Memphis Grizzlies,0.0,Novig,1.613,1.43,5.0,PENDING,,0.0
+2026-12-21,NBA,Phoenix Suns @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,ProphetX,1.345,1.24,5.0,PENDING,,0.0
+2026-12-21,NBA,Portland Trail Blazers @ Brooklyn Nets,TOTAL,OVER,219.5,Kalshi,2.0,1.87,5.0,PENDING,,0.0
+2026-12-21,NBA,Milwaukee Bucks @ San Antonio Spurs,ML,San Antonio Spurs,0.0,Kalshi,1.136,1.1,5.0,PENDING,,0.0
