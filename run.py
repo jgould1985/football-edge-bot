@@ -8,7 +8,8 @@ import nflreadpy as nfl
 import main
 from cfb_filter import run_cfb_expanded
 
-MAX_MULTIPLIER = 2.40     # Cap at +140 odds (27W-19L / 58.7% sweet spot)
+MIN_MULTIPLIER = 1.50     # Floor at -200 odds (stop risking $5 to win pennies)
+MAX_MULTIPLIER = 2.40     # Cap at +140 odds (eliminates longshot variance traps)
 NFL_ML_ENABLED = False    # Restrict NFL automation to Spreads & Totals only
 
 def clean_team_str(name):
@@ -79,11 +80,14 @@ def send_compact_ntfy(title, lines, tags="football", priority="default"):
     url = f"https://ntfy.sh/{main.NTFY_TOPIC}"
     chunks, current = [], ""
     for line in lines:
-        if len(current) + len(line) + 1 > 1400 and current:
+        clean_line = str(line).strip()
+        if not clean_line:
+            continue
+        if len(current) + len(clean_line) + 1 > 900 and current:
             chunks.append(current.strip())
-            current = line + "\n"
+            current = clean_line + "\n"
         else:
-            current += line + "\n"
+            current += clean_line + "\n"
     if current.strip():
         chunks.append(current.strip())
     for idx, chunk in enumerate(chunks, 1):
@@ -210,21 +214,24 @@ def validate_bets_safe(top_cands, nfl_injuries):
         bundle += f"{i}. [{c['League']}] {c['Matchup']} -> {c['Summary']}{inj_note}\n{hl}\n\n"
 
     prompt = (
-        "Review these plays against live headlines and official injury lists. "
-        "CRITICAL: Never assume an injured/IR player is returning unless a headline explicitly confirms they are active. "
-        "If a starting QB/goalie/star is OUT, always issue a **FADE WARNING**. "
-        "Output 1 ultra-short bullet per game with **STRONG LOG** or **FADE WARNING** + key reason:\n\n" + bundle
+        "Output EXACTLY 1 ultra-short line per game (max 12 words). "
+        "Format: `1. [LEAGUE] Team: STRONG` or `FADE` + 3-6 word injury reason. "
+        "No intro, no outro, no markdown paragraphs. If a starter is OUT, mark FADE.\n\n" + bundle
     )
+    payload = {
+        "contents": [{"parts": [{"text": prompt}]}],
+        "generationConfig": {"maxOutputTokens": 320, "temperature": 0.1}
+    }
     for model_name in ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"]:
         url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={main.GEMINI_KEY}"
         try:
-            res = requests.post(url, json={"contents": [{"parts": [{"text": prompt}]}]}, timeout=20).json()
+            res = requests.post(url, json=payload, timeout=20).json()
             if "candidates" in res:
-                return res["candidates"][0]["content"]["parts"][0]["text"]
+                return res["candidates"][0]["content"]["parts"][0]["text"].strip()
         except Exception:
             pass
         time.sleep(1.5)
-    return f"Raw Headlines Fallback:\n{bundle.strip()}"
+    return "Injury check unavailable (API busy) — verify manually before live plays."
 
 # ==========================================
 # MAIN EXECUTION
@@ -246,7 +253,7 @@ if main.IS_THURSDAY:
 raw_cands = nfl_cands + cfb_cands + run_nba_safe() + run_nhl_safe()
 all_cands = []
 for c in raw_cands:
-    if c["Best_Multiplier"] > MAX_MULTIPLIER:
+    if c["Best_Multiplier"] > MAX_MULTIPLIER or c["Best_Multiplier"] < MIN_MULTIPLIER:
         continue
     if c["League"] == "NFL" and c["Bet_Type"] == "ML" and not NFL_ML_ENABLED:
         continue
@@ -254,7 +261,7 @@ for c in raw_cands:
     all_cands.append(c)
 
 if not all_cands:
-    print(f"No +EV edges met v3 thresholds today ({main.TODAY_STR}).")
+    print(f"No +EV edges met v4 thresholds today ({main.TODAY_STR}).")
 else:
     top_cands = sorted(all_cands, key=lambda x: x["Rank_Score"], reverse=True)[:main.MAX_DAILY_PAPER_BETS]
     log_df = pd.read_csv(main.LOG_FILE)
@@ -277,5 +284,5 @@ else:
     for i, c in enumerate(top_cands, 1):
         mode_tag = "[LIVE $5]" if c["League"] == "NBA" else "[PAPER]"
         bet_lines.append(f"{i}. **{mode_tag}** [{c['League']}] {c['Summary']}")
-    send_compact_ntfy(f"v3 Picks ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
+    send_compact_ntfy(f"v4 Picks ({main.TODAY_STR})", bet_lines, tags="moneybag", priority="high")
     send_compact_ntfy(f"Injury/News Check ({main.TODAY_STR})", ai_notes.splitlines(), tags="rotating_light", priority="high")
