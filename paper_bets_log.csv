@@ -92,8 +92,13 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-20,NHL,Philadelphia Flyers @ Boston Bruins,ML,Boston Bruins,0.0,Kalshi,2.04,1.76,5.0,LOSS,4-1,-5.0
 2026-12-20,NBA,Utah Jazz @ Cleveland Cavaliers,TOTAL,UNDER,237.5,Kalshi,2.04,1.87,5.0,WIN,115-119,5.2
 2026-12-20,NFL,Dallas Cowboys @ Los Angeles Rams,SPREAD,Los Angeles Rams,-3.5,Kalshi,1.962,1.87,5.0,WIN,23-30,4.81
-2026-12-21,NBA,New York Knicks @ Cleveland Cavaliers,ML,New York Knicks,0.0,Novig,2.11,1.65,5.0,PENDING,,0.0
-2026-12-21,NBA,Memphis Grizzlies @ New Orleans Pelicans,ML,Memphis Grizzlies,0.0,Novig,1.613,1.43,5.0,PENDING,,0.0
-2026-12-21,NBA,Phoenix Suns @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,ProphetX,1.345,1.24,5.0,PENDING,,0.0
-2026-12-21,NBA,Portland Trail Blazers @ Brooklyn Nets,TOTAL,OVER,219.5,Kalshi,2.0,1.87,5.0,PENDING,,0.0
-2026-12-21,NBA,Milwaukee Bucks @ San Antonio Spurs,ML,San Antonio Spurs,0.0,Kalshi,1.136,1.1,5.0,PENDING,,0.0
+2026-12-21,NBA,New York Knicks @ Cleveland Cavaliers,ML,New York Knicks,0.0,Novig,2.11,1.65,5.0,LOSS,100-107,-5.0
+2026-12-21,NBA,Memphis Grizzlies @ New Orleans Pelicans,ML,Memphis Grizzlies,0.0,Novig,1.613,1.43,5.0,WIN,102-90,3.06
+2026-12-21,NBA,Phoenix Suns @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,ProphetX,1.345,1.24,5.0,LOSS,119-113,-5.0
+2026-12-21,NBA,Portland Trail Blazers @ Brooklyn Nets,TOTAL,OVER,219.5,Kalshi,2.0,1.87,5.0,LOSS,95-112,-5.0
+2026-12-21,NBA,Milwaukee Bucks @ San Antonio Spurs,ML,San Antonio Spurs,0.0,Kalshi,1.136,1.1,5.0,WIN,103-118,0.68
+2026-12-22,NHL,San Jose Sharks @ Seattle Kraken,ML,Seattle Kraken,0.0,Kalshi,2.17,1.66,5.0,PENDING,,0.0
+2026-12-22,NBA,Toronto Raptors @ Washington Wizards,ML,Toronto Raptors,0.0,Kalshi,2.04,1.74,5.0,PENDING,,0.0
+2026-12-22,NHL,Los Angeles Kings @ Minnesota Wild,ML,Minnesota Wild,0.0,Novig,1.549,1.39,5.0,PENDING,,0.0
+2026-12-22,NHL,New Jersey Devils @ New York Rangers,ML,New Jersey Devils,0.0,Kalshi,1.667,1.52,5.0,PENDING,,0.0
+2026-12-22,NHL,Calgary Flames @ Dallas Stars,ML,Dallas Stars,0.0,Kalshi,1.469,1.37,5.0,PENDING,,0.0
