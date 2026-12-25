@@ -107,4 +107,7 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-23,NBA,Charlotte Hornets @ Orlando Magic,ML,Orlando Magic,0.0,Kalshi,1.641,1.47,5.0,LOSS,129-114,-5.0
 2026-12-23,NBA,Denver Nuggets @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,US Book (Underdog Ref),1.633,1.48,5.0,LOSS,132-110,-5.0
 2026-12-23,NBA,Oklahoma City Thunder @ New Orleans Pelicans,ML,Oklahoma City Thunder,0.0,ProphetX,2.03,1.87,5.0,WIN,108-98,5.15
-2026-12-24,NFL,Houston Texans @ Philadelphia Eagles,TOTAL,OVER,35.5,Kalshi,1.962,1.87,5.0,PENDING,,0.0
+2026-12-24,NFL,Houston Texans @ Philadelphia Eagles,TOTAL,OVER,35.5,Kalshi,1.962,1.87,5.0,LOSS,17-13,-5.0
+2026-12-25,NBA,Philadelphia 76ers @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.885,1.4,5.0,PENDING,,0.0
+2026-12-25,NBA,Miami Heat @ Boston Celtics,TOTAL,OVER,220.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-25,NBA,Oklahoma City Thunder @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,Kalshi,1.613,1.51,5.0,PENDING,,0.0
