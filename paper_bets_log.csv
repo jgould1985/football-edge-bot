@@ -108,6 +108,11 @@ Date,League,Matchup,Bet_Type,Selection,Line,Best_Platform,Best_Multiplier,Min_Mu
 2026-12-23,NBA,Denver Nuggets @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,US Book (Underdog Ref),1.633,1.48,5.0,LOSS,132-110,-5.0
 2026-12-23,NBA,Oklahoma City Thunder @ New Orleans Pelicans,ML,Oklahoma City Thunder,0.0,ProphetX,2.03,1.87,5.0,WIN,108-98,5.15
 2026-12-24,NFL,Houston Texans @ Philadelphia Eagles,TOTAL,OVER,35.5,Kalshi,1.962,1.87,5.0,LOSS,17-13,-5.0
-2026-12-25,NBA,Philadelphia 76ers @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.885,1.4,5.0,PENDING,,0.0
-2026-12-25,NBA,Miami Heat @ Boston Celtics,TOTAL,OVER,220.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
-2026-12-25,NBA,Oklahoma City Thunder @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,Kalshi,1.613,1.51,5.0,PENDING,,0.0
+2026-12-25,NBA,Philadelphia 76ers @ Los Angeles Lakers,ML,Los Angeles Lakers,0.0,Novig,1.885,1.4,5.0,LOSS,126-104,-5.0
+2026-12-25,NBA,Miami Heat @ Boston Celtics,TOTAL,OVER,220.5,Kalshi,2.04,1.87,5.0,LOSS,85-131,-5.0
+2026-12-25,NBA,Oklahoma City Thunder @ Minnesota Timberwolves,ML,Minnesota Timberwolves,0.0,Kalshi,1.613,1.51,5.0,LOSS,114-107,-5.0
+2026-12-26,NBA,Portland Trail Blazers @ Washington Wizards,ML,Portland Trail Blazers,0.0,Kalshi,1.962,1.6,5.0,PENDING,,0.0
+2026-12-26,CFB,Minnesota Golden Gophers @ UCF Knights,TOTAL,OVER,42.5,Kalshi,2.04,1.87,5.0,PENDING,,0.0
+2026-12-26,NBA,Phoenix Suns @ Dallas Mavericks,ML,Dallas Mavericks,0.0,Novig,1.787,1.55,5.0,PENDING,,0.0
+2026-12-26,NHL,Detroit Red Wings @ Nashville Predators,ML,Nashville Predators,0.0,Kalshi,1.82,1.59,5.0,PENDING,,0.0
+2026-12-26,NHL,Tampa Bay Lightning @ Florida Panthers,ML,Florida Panthers,0.0,Kalshi,2.0,1.8,5.0,PENDING,,0.0
